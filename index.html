@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icona-192.png"><link rel="apple-touch-icon" href="icona-180.png">
 <style>
+#br button:not(.go):not(.x),#cnew button:not(.go){background:var(--bg)}
 @font-face{font-family:Figtree;font-weight:400;font-display:swap;src:url(figtree-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(figtree-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:Figtree;font-weight:700;font-display:swap;src:url(figtree-latin-700-normal.woff2) format('woff2')}
@@ -79,7 +80,7 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
 <div><h1 id="htitle">Pisa in tasca</h1><p id="when">Il tuo viaggio, dalla valigia al rientro.</p></div></div>
 <main><h2>Le mie città</h2><div id="cities" class="chips"></div>
 <div id="cbox" class="empty" style="margin:8px 0" hidden><p id="cst" role="status"></p><button id="cstop" hidden>Interrompi</button></div>
-<div id="cnew" class="empty" style="margin:8px 0" hidden><h3>Quale città ti interessa?</h3><p>Claude cerca luoghi, percorsi da 2-3 ore, sapori e consigli, poi scrive i racconti da leggere o ascoltare. Usa il tuo piano Claude e richiede qualche minuto.</p><form id="cform" style="width:100%"><label for="cn">Città<input id="cn" maxlength="80" placeholder="Siena, Italia" autocomplete="off"></label><label for="ci">Che cosa ti interessa (facoltativo)<input id="ci" maxlength="200" placeholder="Arte medievale, mercati, bambini…" autocomplete="off"></label><div class="wrap"><button class="go">Prepara la città</button><button type="button" id="cclose">Annulla</button></div></form></div>
+<section id="br" class="empty" style="margin:12px 0;display:block" hidden><h3 id="brt"></h3><ol style="margin:10px 0 0;padding-left:20px"><li><p>Copia la richiesta.</p><button id="brc" style="margin:6px 0 14px">Copia la richiesta</button></li><li><p>Incollala in una nuova chat di Claude e invia. Attendi che finisca, di solito qualche minuto.</p><p style="margin:6px 0 14px"><a href="https://claude.ai/new" target="_blank" rel="noopener">Apri Claude</a></p></li><li><p>Copia la risposta con il pulsante Copia, torna qui e incollala.</p><button id="brp" class="go" style="margin:6px 0">Incolla la risposta</button></li></ol><p id="brm" role="status" style="margin:8px 0;font-weight:600"></p><label for="brr">Risposta di Claude<textarea id="brr" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label><div class="wrap" style="margin-top:8px"><button id="brs">Salva</button><button id="brx" class="x">Annulla</button></div><details id="brd" style="margin-top:8px"><summary>Mostra la richiesta</summary><textarea id="brq" rows="6" readonly aria-label="Richiesta per Claude"></textarea></details></section><div id="cnew" class="empty" style="margin:8px 0" hidden><h3>Quale città ti interessa?</h3><p>La prepara Claude con il tuo account: luoghi, percorsi da 2-3 ore, racconti, sapori e consigli.</p><form id="cform" style="width:100%"><label for="cn">Città<input id="cn" maxlength="80" placeholder="Siena, Italia" autocomplete="off"></label><label for="ci">Che cosa ti interessa (facoltativo)<input id="ci" maxlength="200" placeholder="Arte medievale, mercati, bambini…" autocomplete="off"></label><div class="wrap"><button class="go">Prepara la città</button><button type="button" id="cclose">Annulla</button></div></form></div>
 <div id="cinfo"></div><div class="row"><h2 class="g">Prossima visita</h2><button data-f="visit">Nuova</button></div><div id="nextV"></div>
 <h2>La guida</h2><div class="empty"><p id="guide1"></p><button class="go" data-tab="guida">Apri la guida</button></div>
 <h2>Prima che arrivino</h2>
@@ -103,7 +104,7 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
 </main></section>
 
 <section id="v-guida" class="view" hidden><main>
-<div id="gl"><h1>La guida che parla</h1><p style="margin-top:8px">Scegli un'opera: puoi raccontarla tu seguendo gli spunti, oppure far parlare la voce. Il disegno si avvicina al dettaglio da guardare.</p><p id="gc" class="soft"></p><section id="photo" class="empty" style="margin-top:16px" hidden><h3>Che cos'è quest'opera?</h3><p>Fotografala, oppure scegli una foto: la guida la riconosce e te la racconta indicando i dettagli.</p><img id="phprev" alt="La foto che hai scelto" hidden><p id="phmsg" role="status"></p><label id="phpick" class="go">Scatta o scegli una foto<input type="file" id="phfile" accept="image/jpeg,image/png,image/webp"></label><button id="phstop" hidden>Annulla</button><form id="phfix" style="width:100%" hidden><label for="hint">Indizio (facoltativo)<input id="hint" maxlength="300" placeholder="Museo, sala, testo della targhetta…"></label><button>Riprova con la stessa foto</button></form><p class="soft small">La foto viene inviata a Claude per l'analisi e non viene salvata nell'app. Nei musei controlla se è permesso fotografare e non usare il flash.</p></section>
+<div id="gl"><h1>La guida che parla</h1><p style="margin-top:8px">Scegli un'opera: puoi raccontarla tu seguendo gli spunti, oppure far parlare la voce. Il disegno si avvicina al dettaglio da guardare.</p><p id="gc" class="soft"></p><p id="vst" class="soft small" role="status" style="margin-top:8px"></p><button id="vdl" style="margin-top:8px" hidden>Scarica tutte le voci</button><p class="soft small" style="margin-top:8px">Voce sintetica. In tutto sono circa 15 MB: meglio con il Wi-Fi.</p><section id="photo" class="empty" style="margin-top:16px" hidden><h3>Che cos'è quest'opera?</h3><p>Fotografala, oppure scegli una foto: la guida la riconosce e te la racconta indicando i dettagli.</p><img id="phprev" alt="La foto che hai scelto" hidden><p id="phmsg" role="status"></p><label id="phpick" class="go">Scatta o scegli una foto<input type="file" id="phfile" accept="image/jpeg,image/png,image/webp"></label><button id="phstop" hidden>Annulla</button><form id="phfix" style="width:100%" hidden><label for="hint">Indizio (facoltativo)<input id="hint" maxlength="300" placeholder="Museo, sala, testo della targhetta…"></label><button>Riprova con la stessa foto</button></form><p class="soft small">La foto viene inviata a Claude per l'analisi e non viene salvata nell'app. Nei musei controlla se è permesso fotografare e non usare il flash.</p></section>
 <div id="gs"></div><div id="works"></div></div>
 <div id="gp" hidden><button id="back" class="x" style="padding-left:0">Tutte le tappe</button><h1 id="gt"></h1><p id="gw" class="soft" style="margin:6px 0 10px"></p>
 <div id="modes" class="wrap" style="margin-bottom:10px"><button data-mode="io">Racconto io</button><button data-mode="voce">Racconta la voce</button></div><div id="stage"><svg id="scene" viewBox="0 0 400 300" aria-hidden="true"><g id="art2"></g><path id="spot" fill="#1b0a0d" fill-opacity=".5" fill-rule="evenodd"/></svg>
@@ -284,7 +285,7 @@ $('del').onclick=()=>{const{k,id}=form;if(k==='person'&&all('exp').some(x=>x.pay
 function days(){const s=st(),a=new Set(all('plan').map(p=>p.date));if(s.start)for(let d=pd(s.start),e=pd(s.end);d<=e;d.setDate(d.getDate()+1))a.add(iso(d));return[...a].sort()}
 const plans=d=>all('plan').filter(p=>p.date===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||a.at-b.at);
 // orari segnalati a fine 2026: solo un avviso, fa fede il sito
-const warn=p=>{const w=pd(p.date).getDay(),t=p.time||'';const mo=+String(p.date).slice(5,7),out=(...x)=>t&&!x.some(([a,b])=>t>=a&&t<b);
+const warn=p=>{const w=pd(p.date).getDay(),t=p.time||'';if(infoOf(p.place)?.s==='chiuso')return 'Segnalato chiuso nell\'ultimo aggiornamento.';const mo=+String(p.date).slice(5,7),out=(...x)=>t&&!x.some(([a,b])=>t>=a&&t<b);
  if(byId[p.place]?.wf)return byId[p.place].wf(w,t,mo);
  if(byId[p.place]?.cl)return byId[p.place].cl.includes(w)?'In questo giorno di solito è chiuso.':'';
  if(p.place==='ussero')return w===1?'Il lunedì il caffè di solito è chiuso.':'';
@@ -320,7 +321,7 @@ function draw(){
 function places(){
   const q=$('q').value.trim().toLowerCase(),L=P.filter(p=>(cat==='Tutti'||(cat==='Preferiti'?D['fav-'+p.id]:p.c===cat))&&(p.n+' '+p.t+' '+p.c).toLowerCase().includes(q));
   $('cats').innerHTML=['Tutti','Preferiti',...new Set(P.map(p=>p.c))].map(c=>`<button data-cat="${E(c)}" aria-pressed="${c===cat}">${E(c)}</button>`).join('');
-  $('places').innerHTML=L.map(p=>`<li id="p-${p.id}" tabindex="-1"><h3>${E(p.n)}</h3><p class="soft">${E(p.c)}, ${E(p.d)}</p><p>${E(p.t)}</p><div class="wrap" style="align-items:center;margin-top:8px">${(g=>g?`<button class="go" data-hear="${g.id}">Ascolta la guida</button>`:'')(G.find(g=>g.p===p.id))}<button data-addp="${p.id}">Aggiungi alla visita</button><button data-fav="${p.id}" aria-pressed="${!!D['fav-'+p.id]}">${D['fav-'+p.id]?'Preferito':'Salva'}</button>${ext(p.cy||p.la||p.id==='calci'?at(p):maps(p.n),'Indicazioni')}${p.u?ext(p.u,'Orari e biglietti'):''}</div></li>`).join('')||'<li>Nessun luogo trovato. Prova un\'altra parola o categoria.</li>';
+  $('places').innerHTML=L.map(p=>`<li id="p-${p.id}" tabindex="-1"><h3>${E(p.n)}</h3><p class="soft">${E(p.c)}, ${E(p.d)}</p><p>${E(p.t)}</p>${news(p.id)}<div class="wrap" style="align-items:center;margin-top:8px">${(g=>g?`<button class="go" data-hear="${g.id}">Ascolta la guida</button>`:'')(G.find(g=>g.p===p.id))}<button data-addp="${p.id}">Aggiungi alla visita</button><button data-fav="${p.id}" aria-pressed="${!!D['fav-'+p.id]}">${D['fav-'+p.id]?'Preferito':'Salva'}</button>${ext(p.cy||p.la||p.id==='calci'?at(p):maps(p.n),'Indicazioni')}${p.u?ext(p.u,'Orari e biglietti'):''}</div></li>`).join('')||'<li>Nessun luogo trovato. Prova un\'altra parola o categoria.</li>';
   $('mine').innerHTML=all('mine').filter(m=>cityOf(m)===city&&(m.name+' '+m.note).toLowerCase().includes(q)).map(m=>`<li><h3>${E(m.name)}</h3><p>${E(m.note)}</p><div class="wrap" style="align-items:center;margin-top:8px"><button data-addp="${E(m.id)}">Aggiungi alla visita</button>${ext(maps((m.addr||m.name)+', '+cname()),'Indicazioni')}<button class="x" data-e="mine:${E(m.id)}">Modifica</button></div></li>`).join('')||'<li class="soft">La trattoria di fiducia, il tuo scorcio preferito: quello che le guide non dicono.</li>';
   map(L);
 }
@@ -667,18 +668,19 @@ function line(i,sc=true){gi=i;const g=cur();if(!g)return;look(g.l[i].f);$('cap')
  document.querySelectorAll('#lines button').forEach((b,k)=>{if(k===i)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
  const b=$('lines').children[i],s=$('stage').getBoundingClientRect().bottom;if(sc&&b)scrollBy({top:b.getBoundingClientRect().top-s-12,behavior:calm.matches?'auto':'smooth'});ctl()}
 function ctl(){const p=gst==='play'||gst==='load',g=cur();if(!g)return;$('play').textContent=gst==='load'?'Un attimo…':p?'Pausa':gst==='pause'?'Riprendi':'Ascolta';$('prevL').disabled=gi<1;$('nextL').disabled=gi>=g.l.length-1}
-async function speak(i){
+async function speak(i,phone){
  const r=++run,g=cur();syn?.cancel();gst='load';line(i);
- const T=null?await Promise.race([voice(),new Promise(z=>setTimeout(z,8000))]):null;if(r!==run)return;
+ if(VO[g.id]&&!phone){au.pause();record(r,g,i,()=>speak(i,true));return}const T=null;
  if(T){try{await T.speak(g.l.slice(i).map((x,k)=>({text:x.t,id:r+':'+(i+k),language:'it'})),{rate});if(r===run)ended(g)}
   catch(e){if(r!==run)return;gst='idle';ctl();if(e?.code==='rate_limited')toast('La voce è molto richiesta: riprova tra un minuto.');else if(e?.code==='not_granted')toast('La voce è disattivata. Puoi leggere il testo e toccare le frasi.');else if(e?.code!=='viewer_stopped'&&e?.code!=='aborted')toast('La voce si è interrotta. Tocca Ascolta per riprendere.')}return}
  if(!syn||!window.SpeechSynthesisUtterance){noVoice();return}
- const say=k=>{if(r!==run)return;if(k>=g.l.length){ended(g);return}const u=new SpeechSynthesisUtterance(g.l[k].t);u.lang='it-IT';u.rate=rate;const v=syn.getVoices().find(v=>/^it/i.test(v.lang));if(v)u.voice=v;
+ const say=k=>{if(r!==run)return;if(k>=g.l.length){ended(g);return}const u=new SpeechSynthesisUtterance(g.l[k].t);u.lang='it-IT';u.rate=rate;const v=syn.getVoices().filter(v=>/^it/i.test(v.lang)).sort((a,b)=>best(b)-best(a))[0];if(v)u.voice=v;
   u.onstart=()=>{if(r===run){gst='play';if(k!==gi)line(k);else ctl()}};u.onend=()=>say(k+1);u.onerror=()=>{if(r===run)noVoice()};syn.speak(u)};say(i);
 }
+const best=v=>/premium/i.test(v.name+v.voiceURI)?3:/enhanced|ottimizzata|migliorata/i.test(v.name+v.voiceURI)?2:v.default?1:0;
 function noVoice(){gst='idle';ctl();toast('Qui la voce non è disponibile. Leggi il testo e tocca le frasi per vedere i dettagli.')}
 function ended(g){gst='idle';gi=0;ctl();look();$('cap').textContent='Tappa conclusa';if(g.id!=='foto'&&!D['heard-'+g.id])put('heard-'+g.id,{kind:'heard',at:Date.now()})}
-function hush(){run++;gst='idle';syn?.cancel();try{tts?.stop()?.catch?.(()=>{})}catch(e){}}
+function hush(){run++;gst='idle';au.pause();syn?.cancel();try{tts?.stop()?.catch?.(()=>{})}catch(e){}}
 function openG(id,i=0){hush();const g=id==='foto'?shot:G.find(x=>x.id===id);gs=g?id:null;$('gl').hidden=!!g;$('gp').hidden=!g;if(!g){guide();return}
  voice();$('gt').textContent=g.n;$('gw').textContent=g.w;$('gn').textContent=g.note||'Illustrazione semplificata: i dettagli veri li hai davanti.';vb=[0,0,400,300];$('art2').innerHTML=g.a();
  $('lines').innerHTML=g.l.map((x,k)=>`<button data-line="${k}"><b>${E(x.h)}</b>${x.k?`<em>${E(x.k)}</em>`:''}<span>${E(x.t)}</span></button>`).join('');const own=id==='foto',T=own?[]:tour(),inT=T.includes(g),n=own?G.find(x=>x.id===g.stop):inT?T[T.indexOf(g)+1]:G[G.indexOf(g)+1];$('tourback').hidden=!inT;$('wrong').hidden=!(own&&shotFile);$('nextG').hidden=!n;if(n){$('nextG').dataset.guide=n.id;$('nextG').textContent=(own?'Ascolta la tappa completa: ':'Prossima tappa: ')+n.n}
@@ -690,11 +692,37 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-guide],[da
  if(d.hear){openG(d.hear);go('guida')}else if(d.guide)openG(d.guide);else step(+d.line)});
 const step=i=>{if(mode()==='io'&&cur()?.l[0].k)line(i);else speak(i)};
 $('play').onclick=()=>{if(gst==='load'){hush();ctl();return}
- if(gst==='play'){if(tts){try{tts.pause()?.catch?.(()=>{})}catch(e){}}else{run++;syn?.cancel()}gst='pause';ctl();return}
+ if(gst==='play'){if(recOn()){gst='pause';au.pause();ctl();return}if(tts){try{tts.pause()?.catch?.(()=>{})}catch(e){}}else{run++;syn?.cancel()}gst='pause';ctl();return}
+ if(gst==='pause'&&recOn()){gst='play';ctl();const r=run;au.play().catch(()=>{if(r===run)speak(gi)});return}
  if(gst==='pause'&&tts){gst='play';ctl();const r=run;try{tts.resume()?.catch?.(()=>{if(r===run)speak(gi)})}catch(e){speak(gi)}return}
  speak(gi)};
 $('prevL').onclick=()=>step(gi-1);$('nextL').onclick=()=>step(gi+1);$('back').onclick=()=>{openG(null);scrollTo(0,0)};
-$('speed').onchange=()=>{rate=+$('speed').value;if(tts)try{tts.setRate(rate)}catch(e){}else if(gst==='play')speak(gi)};
+$('speed').onchange=()=>{rate=+$('speed').value;if(recOn())au.defaultPlaybackRate=au.playbackRate=rate;else if(tts)try{tts.setRate(rate)}catch(e){}else if(gst==='play')speak(gi)};
+// ---- racconti registrati: un file per tappa, con l'inizio di ogni frase in secondi
+const VO={"torre":["torre-6e05b8.m4a",[0.0,12.4,24.76,36.16,52.67,64.19,72.63]],"duomo":["duomo-e06ca3.m4a",[0.0,14.36,25.11,43.43,52.39,64.12]],"giovanni":["giovanni-a6c1c2.m4a",[0.0,11.04,22.54,32.16,40.51]],"batt":["batt-8614b3.m4a",[0.0,11.96,19.85,31.23,40.11]],"nicola":["nicola-f25666.m4a",[0.0,10.6,20.08,31.35,36.96]],"campo":["campo-79e619.m4a",[0.0,12.29,20.48,30.99,48.88]],"trionfo":["trionfo-c0c622.m4a",[0.0,11.67,21.64,29.3,38.28,48.25]],"simone":["simone-f371be.m4a",[0.0,13.46,27.61,37.86,50.47]],"masaccio":["masaccio-b16a2c.m4a",[0.0,10.22,19.44,27.29,35.34,44.98]],"donatello":["donatello-d6d875.m4a",[0.0,13.03,21.35,29.39,40.25]],"latte":["latte-d0b21f.m4a",[0.0,9.35,18.3,25.04]],"flotta":["flotta-0a4b42.m4a",[0.0,15.64,31.29,41.25,50.99,64.88]],"alkedo":["alkedo-ac8562.m4a",[0.0,10.8,22.84,31.27,38.03]],"paolo":["paolo-46c987.m4a",[0.0,11.41,22.99,31.91]],"agata":["agata-6a9fb2.m4a",[0.0,10.93,23.34,34.18]],"sannicola":["sannicola-5ca121.m4a",[0.0,9.93,20.86,27.8,41.32]],"ussero":["ussero-c0e38f.m4a",[0.0,9.68,21.76,37.07]],"sepolcro":["sepolcro-59955d.m4a",[0.0,10.24,18.93,28.48,37.12]],"smborgo":["smborgo-4521eb.m4a",[0.0,10.11,19.36,36.07]],"nerone":["nerone-057f4e.m4a",[0.0,11.42,20.22,31.12,38.04]],"casa":["casa-c26135.m4a",[0.0,12.21,24.75,35.62]],"normale":["normale-b1cafb.m4a",[0.0,8.21,22.83,35.08]],"sapienza":["sapienza-95c772.m4a",[0.0,8.81,19.26,31.56]],"lunetta":["lunetta-c5af0d.m4a",[0.0,12.14,25.6,37.7]],"calcolo":["calcolo-0dc4e5.m4a",[0.0,15.68,30.12,40.48]],"lampada":["lampada-f4aa8e.m4a",[0.0,7.91,19.17,32.05]],"gravi":["gravi-808a56.m4a",[0.0,9.75,19.83,32.97]],"mercato":["mercato-01c405.m4a",[0.0,7.66,16.97,26.38]],"torta":["torta-a175f7.m4a",[0.0,6.71,16.06,22.95,33.93]],"cecina":["cecina-8e536d.m4a",[0.0,6.17,18.72,29.05,38.32]],"bordatino":["bordatino-134802.m4a",[0.0,9.51,16.83,27.86]],"gelato":["gelato-7de7fe.m4a",[0.0,7.48,14.68,20.96]],"cav":["cav-b8cfba.m4a",[0.0,11.41,23.21,31.46,38.93]],"spina":["spina-6e2509.m4a",[0.0,8.02,21.06,29.58,37.95]],"haring":["haring-4a6495.m4a",[0.0,10.89,19.91,30.46,39.25]],"lu-mura":["lu-mura-6711ca.m4a",[0.0,10.9,20.6,35.12]],"lu-duomo":["lu-duomo-271a47.m4a",[0.0,10.42,19.2,29.65]],"lu-volto":["lu-volto-60305a.m4a",[0.0,8.53,23.27,38.07]],"lu-ilaria":["lu-ilaria-b5e536.m4a",[0.0,9.63,21.94,30.38,40.5]],"lu-giovanni":["lu-giovanni-d0667b.m4a",[0.0,6.62,18.68,25.34]],"lu-napoleone":["lu-napoleone-bba9eb.m4a",[0.0,7.15,16.93,26.71]],"lu-michele":["lu-michele-4d896e.m4a",[0.0,8.74,18.22,25.73,38.67]],"lu-puccini":["lu-puccini-9f3d0e.m4a",[0.0,11.67,22.84,32.29]],"lu-ore":["lu-ore-f24b95.m4a",[0.0,8.0,18.82,27.93,38.45]],"lu-guinigi":["lu-guinigi-f4c837.m4a",[0.0,8.55,18.64,26.56,36.49]],"lu-anfiteatro":["lu-anfiteatro-545f74.m4a",[0.0,7.54,16.56,26.9]],"lu-frediano":["lu-frediano-d828f0.m4a",[0.0,9.55,15.74,25.08,34.01]],"lu-pfanner":["lu-pfanner-12a6a6.m4a",[0.0,8.13,17.7,31.53]],"lu-orto":["lu-orto-7487dc.m4a",[0.0,9.43,18.11,27.02]],"lu-taddeucci":["lu-taddeucci-ed0fec.m4a",[0.0,7.78,17.49,30.08]],"lu-leo":["lu-leo-254a68.m4a",[0.0,6.89,14.56,22.46]]},NV=Object.keys(VO).length,vurl=id=>'voci/'+VO[id][0];
+const au=new Audio();au.preload='none';let ar=0,ai=0,seekTo=null;
+const recOn=()=>ar===run&&!!ar,seekA=()=>{if(seekTo!=null&&au.readyState>0){au.currentTime=seekTo;seekTo=null}};
+au.onloadedmetadata=seekA;
+au.onplaying=()=>{if(recOn()&&gst!=='idle'){gst='play';ctl()}};
+au.onpause=()=>{if(recOn()&&gst==='play'&&!au.ended){gst='pause';ctl()}};
+au.ontimeupdate=()=>{if(!recOn()||gst==='idle'||au.seeking||seekTo!=null)return;const t=VO[cur()?.id]?.[1];if(!t)return;let k=0;while(k<t.length-1&&t[k+1]<=au.currentTime+.05)k++;if(k!==gi)line(k)};
+au.onended=()=>{if(recOn()){ar=0;ended(cur());vstat()}};
+function record(r,g,i,fail){
+ ar=r;const u=vurl(g.id);seekTo=VO[g.id][1][i];
+ if(au.getAttribute('src')!==u){au.src=u;au.load()}else seekA();
+ au.defaultPlaybackRate=au.playbackRate=rate;
+ if(navigator.mediaSession&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:g.n,artist:g.w,artwork:[{src:'icona-512.png',sizes:'512x512',type:'image/png'}]});
+ au.play().catch(e=>{if(r!==run||e.name==='AbortError')return;ar=0;if(e.name==='NotAllowedError'){gst='idle';ctl();toast('Tocca di nuovo Ascolta.')}else{au.removeAttribute('src');fail()}})}
+async function vstat(){const n=await vhave();$('vst').textContent=n>=NV?'Tutte le voci sono sul telefono: funzionano anche senza internet.':`Voci sul telefono: ${n} di ${NV}. Le altre si scaricano quando le ascolti.`;$('vdl').hidden=n>=NV||!('caches'in window)}
+async function vhave(){try{const c=await caches.open('voci');const h=new Set((await c.keys()).map(q=>q.url.split('/').pop()));return Object.values(VO).filter(v=>h.has(v[0])).length}catch(e){return 0}}
+let vab;
+$('vdl').onclick=async()=>{if(vab){vab.abort();return}
+ vab=new AbortController();$('vdl').textContent='Interrompi';let bad=false;
+ try{const c=await caches.open('voci'),ok=new Set(Object.values(VO).map(v=>v[0]));for(const q of await c.keys())if(!ok.has(q.url.split('/').pop()))await c.delete(q);
+  let n=await vhave();for(const id in VO){if(await c.match(vurl(id)))continue;$('vst').textContent=`Scarico le voci: ${n} di ${NV}.`;const r=await fetch(vurl(id),{signal:vab.signal});if(!r.ok)throw Error(r.status);await c.put(vurl(id),r);n++}
+ }catch(e){bad=e.name!=='AbortError'}
+ vab=null;$('vdl').textContent='Scarica tutte le voci';await vstat();if(bad)toast('Scaricamento interrotto. Controlla la connessione e riprova.')};
+vstat();
 let ask,abort;(async()=>{try{ask=await null?.('sample')}catch(e){}if(ask){$('askbox').hidden=false;const m=(await ask.limits().catch(()=>null))?.images;if(m){$('phfile').accept=m.mediaTypes.join(',');$('photo').hidden=false}}})();
 $('askf').onsubmit=async e=>{e.preventDefault();const q=$('question').value.trim(),g=cur();if(!q||!g)return;hush();ctl();abort?.abort();abort=new AbortController();const mine=abort;$('ans').textContent='Ci penso…';$('src').textContent='';$('hearA').hidden=true;
  try{let web=false;try{web=!!(await ask.limits()).webSearch}catch(x){}
@@ -795,7 +823,7 @@ function visits(){
  const s=sched(v),sb=seenBefore(v),names=sb.map(i=>spot(i)?.n).filter(Boolean);
  $('vt').textContent=v.name;$('vi').textContent=`${fd(v.date,{weekday:'long',day:'numeric',month:'long'})}, dalle ${v.time} alle ${hm(s.end)} circa (${dur(s.tot)}).`;
  $('vn').innerHTML=[v.traits.length&&TR().filter(x=>v.traits.includes(x[0])).map(x=>x[1]).join(', '),v.note].filter(Boolean).map(x=>`<p class="soft">${E(x)}</p>`).join('')+(s.tot>195?'<p style="color:var(--red)">Supera le 3 ore: valuta se togliere una tappa.</p>':'')+(names.length?`<p style="color:var(--red)">Insieme avete già visto: ${E(names.join(', '))}.</p>`:'');
- $('vs').innerHTML=s.r.map((x,k)=>`${x.first?'':`<li class="soft small" style="padding:6px 0">${x.w?`${x.w} min a piedi${x.w>35?': meglio con i mezzi':''}`:'Spostamento da calcolare a parte'}</li>`}<li class="${x.s.done?'done':''}"><div class="row"><input type="checkbox" data-vd="${x.i}"${x.s.done?' checked':''} aria-label="Fatta: ${E(x.p.n)}"><span class="time">${hm(x.at)}</span><div class="g"><h3>${E(x.p.n)}</h3><p class="soft">${x.s.min} min</p></div>${guidesOf(x.s.id).length?`<button class="go" data-tell="${x.i}">Racconta</button>`:''}</div>${x.warn?`<p style="color:var(--red)">${x.warn} ${ext(hours(x.s.id),'Verifica gli orari')}</p>`:''}${TIP[x.s.id]?`<p class="soft">${TIP[x.s.id]}</p>`:''}${D[x.s.id]?.note?`<p>${E(D[x.s.id].note)}</p>`:''}${ve===x.i?`<div class="wrap" style="margin-top:10px"><button data-vm="-5">Meno 5 min</button><button data-vm="5">Più 5 min</button><button data-vo="-1"${k?'':' disabled'}>Prima</button><button data-vo="1"${k<s.r.length-1?'':' disabled'}>Dopo</button><button data-vx>Togli</button></div>`:''}<button class="x" style="padding-left:0" data-ve="${x.i}" aria-expanded="${ve===x.i}">${ve===x.i?'Chiudi':'Modifica tappa'}</button></li>`).join('')||'<li class="soft">Ancora nessuna tappa: aggiungile qui sotto.</li>';
+ $('vs').innerHTML=s.r.map((x,k)=>`${x.first?'':`<li class="soft small" style="padding:6px 0">${x.w?`${x.w} min a piedi${x.w>35?': meglio con i mezzi':''}`:'Spostamento da calcolare a parte'}</li>`}<li class="${x.s.done?'done':''}"><div class="row"><input type="checkbox" data-vd="${x.i}"${x.s.done?' checked':''} aria-label="Fatta: ${E(x.p.n)}"><span class="time">${hm(x.at)}</span><div class="g"><h3>${E(x.p.n)}</h3><p class="soft">${x.s.min} min</p></div>${guidesOf(x.s.id).length?`<button class="go" data-tell="${x.i}">Racconta</button>`:''}</div>${x.warn?`<p style="color:var(--red)">${x.warn} ${ext(hours(x.s.id),'Verifica gli orari')}</p>`:''}${TIP[x.s.id]?`<p class="soft">${TIP[x.s.id]}</p>`:''}${news(x.s.id)}${D[x.s.id]?.note?`<p>${E(D[x.s.id].note)}</p>`:''}${ve===x.i?`<div class="wrap" style="margin-top:10px"><button data-vm="-5">Meno 5 min</button><button data-vm="5">Più 5 min</button><button data-vo="-1"${k?'':' disabled'}>Prima</button><button data-vo="1"${k<s.r.length-1?'':' disabled'}>Dopo</button><button data-vx>Togli</button></div>`:''}<button class="x" style="padding-left:0" data-ve="${x.i}" aria-expanded="${ve===x.i}">${ve===x.i?'Chiudi':'Modifica tappa'}</button></li>`).join('')||'<li class="soft">Ancora nessuna tappa: aggiungile qui sotto.</li>';
  $('va').innerHTML='<option value="">Scegli un luogo…</option>'+[...P.map(p=>[p.id,p.n]),...all('mine').filter(m=>cityOf(m)===city).map(m=>[m.id,m.name])].filter(p=>!v.stops.some(x=>x.id===p[0])).map(p=>`<option value="${E(p[0])}">${E(p[1])}</option>`).join('');
  $('vmsg').textContent=invite(v);
 }
@@ -1023,8 +1051,9 @@ function page(c){const n=cname(),li=(a,b,x='')=>`<li><h3>${E(a)}</h3><p>${E(b)} 
 function cityUI(){
  const C=cities(),c=cdoc();$('guide1').textContent=(G.length?G.length+' tappe':'Le tappe si aggiungono man mano')+', due modi: racconti tu con gli spunti sotto gli occhi, oppure fai parlare la voce mentre guardate.';
  $('cities').innerHTML=[['pisa','Pisa'],...C.map(x=>[x.id,x.name])].map(([i,n])=>`<button data-city="${E(i)}" aria-pressed="${i===city}">${E(n)}</button>`).join('');
- if(!c){$('cinfo').innerHTML='';return}const m=c.built?0:c.places.filter(p=>!D['s-'+p.id]).length;
- $('cinfo').innerHTML=`<p>${E(c.text)}</p><p class="soft small" style="margin-top:6px">${c.built?'Curata tappa per tappa, con orari segnalati a dicembre 2026: verificali prima di andare.':`Preparata da Claude il ${E(new Date(c.at).toLocaleDateString('it-IT'))}. Può contenere errori: controlla orari, prezzi e indirizzi prima di andare.`}</p>${c.sources.length?`<details><summary>Fonti</summary><p class="wrap small">${c.sources.map(s=>ext(s.u,s.t)).join(' ')}</p></details>`:''}<p class="wrap" style="margin-top:8px">${m&&!busy?`<button class="go" data-more>Completa i racconti (${c.places.length-m} di ${c.places.length})</button>`:''}${c.built?'':`<button class="x" data-dcity>Elimina ${E(c.name)}</button>`}</p>`;
+ const nf=D['info-'+city],nh=(nf?`<p class="soft small" style="margin-top:6px">Informazioni pratiche aggiornate il ${E(dmy(nf.at))}: le trovi nei Luoghi e nelle visite.</p>${nf.events.length?`<h3 style="margin-top:12px">Prossimi eventi</h3>${nf.events.map(x=>`<p><b>${E(x.t)}</b>. ${E(x.d)} ${x.u?ext(x.u,'Sito'):''}</p>`).join('')}`:''}${nf.sources.length?`<details><summary>Fonti dell'aggiornamento</summary><p class="wrap small">${nf.sources.map(s=>ext(s.u,s.t)).join(' ')}</p></details>`:''}`:'')+'<p class="wrap" style="margin-top:12px"><button class="go" data-newcity>Aggiungi una città</button><button data-news>Aggiorna le informazioni</button></p>';
+ if(!c){$('cinfo').innerHTML=nh;return}const m=c.built?0:c.places.filter(p=>!D['s-'+p.id]).length;
+ $('cinfo').innerHTML=`<p>${E(c.text)}</p><p class="soft small" style="margin-top:6px">${c.built?'Curata tappa per tappa, con orari segnalati a dicembre 2026: verificali prima di andare.':`Preparata da Claude il ${E(new Date(c.at).toLocaleDateString('it-IT'))}. Può contenere errori: controlla orari, prezzi e indirizzi prima di andare.`}</p>${c.sources.length?`<details><summary>Fonti</summary><p class="wrap small">${c.sources.map(s=>ext(s.u,s.t)).join(' ')}</p></details>`:''}<p class="wrap" style="margin-top:8px">${m&&!busy&&ask?`<button class="go" data-more>Completa i racconti (${c.places.length-m} di ${c.places.length})</button>`:''}${c.built?'':`<button class="x" data-dcity>Elimina ${E(c.name)}</button>`}</p>${nh}`;
 }
 let busy=null;
 const cst=(m,b)=>{$('cst').textContent=m;$('cstop').hidden=!b;$('cbox').hidden=!m};
@@ -1073,7 +1102,7 @@ Per ogni luogo 4 frasi: che cos'è, un dettaglio da guardare sul posto, una stor
 }
 $('cform').onsubmit=e=>{e.preventDefault();const n=$('cn').value.trim();if(!n){$('cn').focus();return}if(!ready){toast('Attendi: sto ancora aprendo i tuoi dati.');return}
  const k=n.toLowerCase(),old=/^pisa(,|$)/.test(k)?'pisa':cities().find(c=>c.name.toLowerCase()===k.replace(/,.*/,''))?.id;if(old){$('cnew').hidden=true;setCity(old);toast(n+' c\'è già: eccola.');return}
- if(!ask){cst('Qui Claude non è disponibile. Apri l\'app da claude.ai per preparare una nuova città.');return}newCity(n,$('ci').value.trim())};
+ $('cnew').hidden=true;bmsg('');$('brr').value='';setReq({k:'city',n,q:askCity(n,$('ci').value.trim())});$('cn').value=$('ci').value='';$('br').scrollIntoView({block:'start'})};
 $('cclose').onclick=()=>$('cnew').hidden=true;
 $('cstop').onclick=()=>{busy?.abort();busy=null;cst('');cityUI();toast('Interrotto. Quello che era pronto è salvato.')};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-city],[data-newcity],[data-more],[data-dcity]');if(!b)return;const d=b.dataset;
@@ -1081,7 +1110,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-city
  else if('newcity'in d){if(busy){toast('Sto già preparando una città: attendi o interrompi.');return}cst('');$('cnew').hidden=false;$('cn').focus()}
  else if('more'in d){if(busy)return;if(!ask){toast('Qui Claude non è disponibile.');return}const ab=busy=new AbortController();cityUI();await stories(city,ab,await web());if(busy===ab){busy=null;cityUI()}}
  else{const id=city,c=D[id];if(busy){toast('Prima interrompi la preparazione in corso.');return}if(all('visit').some(v=>v.city===id)){toast('Ci sono visite a '+c.name+': eliminale prima di togliere la città.');return}
-  const old=[[id,c],...all('story').filter(s=>s.city===id).map(({id:i})=>[i,D[i]])];if(!await setCity('pisa'))return;for(const[i]of old)if(!await put(i,null))return;toast(c.name+' eliminata.',async()=>{for(const[i,v]of old)await put(i,v);setCity(id)})}});
+  const old=[[id,c],...all('story').filter(s=>s.city===id).map(({id:i})=>[i,D[i]]),...(D['info-'+id]?[['info-'+id,D['info-'+id]]]:[])];if(!await setCity('pisa'))return;for(const[i]of old)if(!await put(i,null))return;toast(c.name+' eliminata.',async()=>{for(const[i,v]of old)await put(i,v);setCity(id)})}});
 function cityMap(L){const m=$('map'),w=m.clientWidth,h=m.clientHeight;let Q=L.filter(p=>p.la);const md=k=>{const a=P.filter(p=>p.la).map(p=>p[k]).sort((a,b)=>a-b);return a[a.length>>1]},A=md('la'),O=md('lo'),cs=Math.cos(A*Math.PI/180);
  Q=Q.filter(p=>Math.hypot(p.la-A,(p.lo-O)*cs)<.045);if(!Q.length){m.innerHTML=`<text x="${w/2}" y="${h/2}" text-anchor="middle">Nessuna posizione da mostrare</text>`;return}
  const W=cdoc().wall||[],xs=[...Q.map(p=>p.lo),...W.map(p=>p[1])].map(v=>v*cs),ys=[...Q.map(p=>p.la),...W.map(p=>p[0])],a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys),k=Math.min((w-60)/Math.max(b-a,.004),(h-70)/Math.max(d-c,.004)),X=p=>w/2+(p.lo*cs-(a+b)/2)*k,Y=p=>h/2-(p.la-(c+d)/2)*k;
@@ -1089,6 +1118,56 @@ function cityMap(L){const m=$('map'),w=m.clientWidth,h=m.clientHeight;let Q=L.fi
  m.innerHTML=(W.length?`<path d="M${W.map(([la,lo])=>X({lo})+' '+Y({la})).join('L')}z" fill="var(--bg)" stroke="#6fa35f" stroke-width="9" stroke-linejoin="round"/>`:'')+Q.map(p=>{const x=X(p),y=Y(p),s=p.s.length>20?p.s.slice(0,19).trim()+'…':p.s,l=s.length*7.4;let t='';for(const[an,tx,ty,r]of[['start',x+13,y+5,[x+11,y-9,x+13+l,y+9]],['end',x-13,y+5,[x-13-l,y-9,x-11,y+9]],['middle',x,y+24,[x-l/2,y+11,x+l/2,y+29]],['middle',x,y-14,[x-l/2,y-27,x+l/2,y-10]]])if(free(r)){used.push(r);t=`<text x="${tx}" y="${ty}" text-anchor="${an}">${E(s)}</text>`;break}
   return`<g data-pin="${p.id}" role="button" tabindex="0" aria-label="${E(p.n)}"><circle cx="${x}" cy="${y}" r="16" fill="transparent"/><circle cx="${x}" cy="${y}" r="7" fill="${D['fav-'+p.id]?'var(--ink)':'var(--red)'}" stroke="var(--bg)" stroke-width="2"/>${t}</g>`}).join('')}
 
+// ---- Claude fuori dal sito: la richiesta si copia, la risposta si incolla. Quello che arriva è trattato come dato.
+const RK='pisa-in-tasca-richiesta',OGGI=()=>new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
+let req=null;try{req=JSON.parse(localStorage.getItem(RK))}catch(e){}
+const setReq=r=>{req=r;try{r?localStorage.setItem(RK,JSON.stringify(r)):localStorage.removeItem(RK)}catch(e){}bridge()};
+const SOLO='Rispondi con un solo blocco di codice contenente JSON valido e completo, senza commenti, senza testo prima o dopo e senza citazioni dentro il JSON.';
+const askCity=(n,like)=>`Sei un operatore turistico esperto. Oggi è ${OGGI()}. Prepara in italiano una guida di una città per una persona che accompagnerà a piedi amici e parenti in visite di 2-3 ore.
+Città: ${n}
+${like?`Interessi: ${like}\n`:''}Cerca sul web per verificare che i luoghi esistano e siano aperti, i giorni di chiusura, le storie e i siti ufficiali. Non inventare nulla: se un dato non è sicuro lascialo vuoto; presenta le leggende come leggende.
+${SOLO} Se la città non esiste o il nome è ambiguo, il JSON è {"trovata":false,"messaggio":"spiegazione breve con le alternative"}. Altrimenti usa questa forma:
+{"trovata":true,"nome":"","paese":"in italiano","descrizione":"2 frasi","centro":{"lat":0,"lon":0},"emergenza":"numero di emergenza locale, solo cifre","luoghi":[{"id":"l1","nome":"nome reale, cercabile in una mappa","categoria":"Monumenti|Musei|Verde|Sapori|Nascosta|Dintorni","tipo":"${KINDS.join('|')}","lat":0,"lon":0,"minuti":20,"descrizione":"1-2 frasi","sito":"https ufficiale o vuoto","chiuso":[],"consiglio":"nota pratica breve o vuoto","racconto":{"titolo":"titolo invitante","domanda":"domanda o piccolo gioco per gli ospiti","frasi":[{"h":"titolo del dettaglio","t":"2-3 frasi brevi da ascoltare, tono caldo","k":"spunto brevissimo per chi racconta"}]}}],"percorsi":[{"titolo":"","descrizione":"1 frase","tipo":"${TAGS.join('|')}","inizio":"10:00","tappe":["l1","l2"]}],"sapori":[{"titolo":"piatto locale","testo":"1 frase"}],"muoversi":[{"titolo":"","testo":"1-2 frasi","sito":""}],"consigli":[{"titolo":"","testo":"1-2 frasi"}],"fonti":[{"titolo":"","url":"https://"}]}
+"chiuso" contiene i giorni di chiusura, 0=domenica ... 6=sabato. Quantità: 10 luoghi, di cui almeno 3 fuori dai soliti giri e 2 per mangiare; per ogni luogo 4 frasi (che cos'è, un dettaglio da guardare, una storia, una curiosità), senza orari e prezzi nel racconto; 4 percorsi (uno "prima", uno "insolito", uno "sapori", uno "bambini" o "calmo") con 4-6 tappe vicine in ordine di cammino; 5 sapori; 3 voci per muoversi; 3 consigli; le fonti usate davvero.`;
+const askNews=()=>{const c=cdoc();return`Oggi è ${OGGI()}. Accompagno amici e parenti a ${cname()}${c?', '+c.country:', Italia'}. Cerca sul web e aggiorna le informazioni pratiche di questi luoghi: orari attuali, giorni di chiusura, prezzi, prenotazione, restauri o chiusure. Preferisci i siti ufficiali. Non inventare: se non trovi una conferma recente, non includere il luogo.
+Luoghi (id: nome):
+${P.map(p=>p.id+': '+p.n).join('\n')}
+${SOLO} Usa questa forma:
+{"aggiornamento":"${city}","voci":[{"id":"uno degli id sopra","stato":"aperto|chiuso","nota":"orari, prezzi e avvisi attuali in una o due frasi","sito":"https della fonte"}],"eventi":[{"titolo":"evento dei prossimi 60 giorni","testo":"date e una frase","sito":"https"}],"fonti":[{"titolo":"","url":"https://"}]}
+Usa "chiuso" solo per una chiusura prolungata o definitiva, non per il riposo settimanale. Massimo 5 eventi.`};
+const infoOf=id=>{const c=getC(cityOf({city:byId[id]?.cy?cities().find(c=>c.places.some(p=>p.id===id))?.id:'pisa'}))?.id||'pisa',d=D['info-'+c],x=d?.places?.[id];return x&&{...x,at:d.at}};
+const dmy=t=>new Date(t).toLocaleDateString('it-IT'),news=id=>{const x=infoOf(id);return x?`<p class="soft small" style="margin-top:6px"><b>${x.s==='chiuso'?'Segnalato chiuso. ':''}Aggiornato il ${E(dmy(x.at))}:</b> ${E(x.n)} ${x.u?ext(x.u,'Fonte'):''}</p>`:''};
+function readNews(r,id){const ok=new Set((id==='pisa'?PISA.P:getC(id).places).map(p=>p.id)),places={};
+ for(const x of arr(r?.voci,60)){const n=str(x?.nota,400);if(ok.has(x?.id)&&n)places[x.id]={s:x.stato==='chiuso'?'chiuso':'aperto',n,u:https(x.sito)}}
+ return{kind:'info',city:id,places,events:arr(r?.eventi,5).map(x=>({t:str(x?.titolo,100),d:str(x?.testo,300),u:https(x?.sito)})).filter(x=>x.t),sources:arr(r?.fonti,10).map(x=>({t:str(x?.titolo,90)||'Fonte',u:https(x?.url)})).filter(x=>x.u),at:Date.now()}}
+function parseR(s){const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a<0||b<a)return null;s=s.slice(a,b+1);for(const t of[s,s.replace(/[\u00a0\u200b]/g,' ').replace(/,\s*([}\]])/g,'$1')])try{return JSON.parse(t)}catch(e){}return null}
+function bridge(){const b=$('br');b.hidden=!req;if(!req)return;$('brt').textContent=req.k==='city'?'Nuova città: '+req.n:'Aggiorna '+req.n;$('brq').value=req.q}
+const bmsg=m=>{$('brm').textContent=m};
+async function copyQ(){try{await navigator.clipboard.writeText(req.q);return true}catch(e){const t=$('brq');$('brd').open=true;t.focus();t.select();try{return document.execCommand('copy')}catch(x){return false}}}
+$('brc').onclick=async()=>{bmsg(await copyQ()?'Richiesta copiata. Ora tocca Apri Claude.':'Copia non riuscita: apri Mostra la richiesta, seleziona tutto il testo e copialo.')};
+$('brp').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){$('brr').value=t;take()}else bmsg('Negli appunti non c\'è testo. Copia la risposta di Claude e riprova.')}catch(e){bmsg('Tieni premuto nel riquadro qui sotto, scegli Incolla, poi tocca Salva.');$('brr').focus()}};
+$('brs').onclick=()=>take();$('brx').onclick=()=>{$('brr').value='';bmsg('');setReq(null)};
+let taking=false;
+async function take(){if(taking||!req)return;if(!ready){bmsg('Attendi: sto ancora aprendo i tuoi dati.');return}const raw=$('brr').value.trim();if(!raw){bmsg('Prima incolla la risposta di Claude.');return}
+ if(raw===req.q.trim()||raw.startsWith(req.q.slice(0,80))){bmsg('Questa è la richiesta, non la risposta. Incollala in Claude, poi copia quello che risponde.');$('brr').value='';return}
+ const r=parseR(raw);if(!r){bmsg('La risposta sembra incompleta. Chiedi a Claude: "Riscrivi tutto il JSON completo in un solo blocco", poi copiala di nuovo.');return}
+ taking=true;try{
+  if(req.k==='city'){
+   if(r.trovata===false){bmsg(str(r.messaggio,400)||'Città non trovata. Annulla e prova a scrivere anche il Paese.');return}
+   const id='c'+uid(),c=readCity(r,id);if(!c.name||c.places.length<3||!c.routes.length){bmsg('Mancano luoghi o percorsi. Chiedi a Claude di riscrivere tutto il JSON completo.');return}
+   if(!await put(id,c)){bmsg('Non sono riuscito a salvare. Riprova.');return}
+   const by=new Map(arr(r.luoghi,16).map((x,i)=>[id+'-'+i,x?.racconto]));
+   for(const p of c.places){const x=by.get(p.id),lines=arr(x?.frasi,6).map(y=>({h:str(y?.h,80)||'Da guardare',t:str(y?.t,900),k:str(y?.k,200)||str(y?.h,80)||'Da raccontare'})).filter(y=>y.t);
+    if(lines.length&&!await put('s-'+p.id,{kind:'story',city:id,name:str(x.titolo,100)||p.name,q:str(x.domanda,300),lines,at:Date.now()})){bmsg('Salvataggio interrotto: alcuni racconti mancano.');return}}
+   $('brr').value='';bmsg('');setReq(null);await setCity(id);toast(c.name+' è pronta.');scrollTo(0,0)
+  }else{
+   if(r.aggiornamento!==req.c){bmsg('Questa risposta non riguarda '+req.n+'. Controlla di aver copiato quella giusta.');return}
+   const d=readNews(r,req.c),n=Object.keys(d.places).length;if(!n&&!d.events.length){bmsg('Non ci sono informazioni nuove in questa risposta.');return}
+   const o=D['info-'+req.c],nm=req.n;if(!await put('info-'+req.c,d)){bmsg('Non sono riuscito a salvare. Riprova.');return}
+   $('brr').value='';bmsg('');setReq(null);toast(`${nm}: ${n} luoghi aggiornati.`,()=>put('info-'+d.city,o||null))}
+ }finally{taking=false}}
+$('cinfo').addEventListener('click',e=>{if(!e.target.closest('[data-news]'))return;if(req&&!$('br').hidden&&$('brr').value.trim()&&!confirm('C\'è già una richiesta aperta. Vuoi sostituirla?'))return;bmsg('');$('brr').value='';setReq({k:'news',n:cname(),c:city,q:askNews()});$('br').scrollIntoView({block:'start'})});
+bridge();
 const ro=new ResizeObserver(()=>{if(tab==='luoghi')places()});ro.observe($('map'));
 const hot=null,start=s=>{if(s?.day)day=s.day;if(s?.cat)cat=s.cat;if(s?.vs)vs=s.vs;if(s?.gs)openG(s.gs,s.gi||0);show(s?.tab||location.hash.slice(1),false);draw();if(s?.form){const w=setInterval(()=>{if(ready){clearInterval(w);openF(s.form.k,s.form.id,s.vals);if(s.form.place)form.place=s.form.place}},200)}};
 hot?.snapshot?.(()=>({tab,day,cat,vs,gs,gi,form,vals:form?raw():null}));
