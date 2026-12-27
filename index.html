@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icona-192.png"><link rel="apple-touch-icon" href="icona-180.png">
 <style>
+.fs{display:flex;flex-wrap:wrap;gap:8px}.fs:not(:empty){margin-top:10px}.fs button{padding:0;width:76px;height:76px;overflow:hidden}.fs img{width:100%;height:100%;object-fit:cover;display:block}.fadd{display:inline-flex;align-items:center;min-height:44px;margin:8px 8px 0 0;padding:8px 16px;border-radius:10px;background:var(--fill);cursor:pointer;position:relative;overflow:hidden}.fadd input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.fadd:focus-within{outline:3px solid var(--red);outline-offset:2px}#fimg{display:block;max-width:100%;max-height:58vh;margin:12px auto 0;border-radius:10px}
 #br button:not(.go):not(.x),#cnew button:not(.go){background:var(--bg)}
 @font-face{font-family:Figtree;font-weight:400;font-display:swap;src:url(figtree-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(figtree-latin-600-normal.woff2) format('woff2')}
@@ -91,7 +92,7 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
 
 <section id="v-viaggio" class="view" hidden><main>
 <div id="vlist"><div class="row"><h1 class="g">Visite</h1><button class="go" data-f="visit">Nuova visita</button></div><div id="vl" style="margin-top:12px"></div><h2>Percorsi da 2-3 ore</h2><p id="vrnote" class="soft"></p><ul id="vr" class="list"></ul></div>
-<div id="vone" hidden><button id="vback" class="x" style="padding-left:0">Tutte le visite</button><div class="row"><h1 class="g" id="vt"></h1><button id="vedit">Modifica</button></div><p id="vi" style="margin:8px 0"></p><div id="vn"></div><ul id="vs" class="list"></ul>
+<div id="vone" hidden><button id="vback" class="x" style="padding-left:0">Tutte le visite</button><div class="row"><h1 class="g" id="vt"></h1><button id="vedit">Modifica</button></div><p id="vi" style="margin:8px 0"></p><div id="vn"></div><ul id="vs" class="list"></ul><div id="fx" hidden><h3 style="margin-top:12px">Foto di tappe tolte</h3><div class="fs" id="fxs"></div></div><button id="fall" style="margin-top:12px" hidden></button>
 <label for="va" style="margin-top:16px">Aggiungi una tappa<select id="va"></select></label>
 <h2>Messaggio per gli ospiti</h2><p id="vmsg" class="empty" style="display:block"></p><p style="margin-top:10px"><button id="vcopy" class="go">Copia il messaggio</button></p></div>
 <details style="margin-top:36px"><summary>Strumenti per i miei viaggi: programma, prenotazioni, valigia</summary>
@@ -149,7 +150,7 @@ summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
 </main></section>
 
 <nav aria-label="Sezioni" id="nav"></nav>
-<dialog id="dlg" aria-labelledby="dt"><form id="frm" novalidate><h2 id="dt"></h2><div id="fields" style="display:grid;gap:14px"></div><p id="err" role="alert" style="color:var(--red)"></p><div class="row"><button class="go g">Salva</button><button type="button" id="del" class="x">Elimina</button><button type="button" id="cancel">Annulla</button></div></form></dialog>
+<dialog id="fdlg" aria-labelledby="ft"><h2 id="ft" style="margin-top:0"></h2><img id="fimg" alt=""><p class="soft small" style="margin-top:8px">La foto è solo in questa app. Per tenerla in Foto tocca Condividi, poi Salva immagine.</p><div class="wrap" style="margin-top:12px"><button id="fshare" class="go">Condividi</button><button id="fclose">Chiudi</button><button id="fdel" class="x">Elimina</button></div></dialog><dialog id="dlg" aria-labelledby="dt"><form id="frm" novalidate><h2 id="dt"></h2><div id="fields" style="display:grid;gap:14px"></div><p id="err" role="alert" style="color:var(--red)"></p><div class="row"><button class="go g">Salva</button><button type="button" id="del" class="x">Elimina</button><button type="button" id="cancel">Annulla</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
 {
@@ -279,7 +280,7 @@ $('frm').onsubmit=async e=>{e.preventDefault();const{k,id}=form,v=raw();let bad=
   const nid=id||uid(),pl=form.place;if(k==='plan')day=v.date;
   if(await put(nid,{...(D[nid]||{at:Date.now()}),...v,...(pl&&{place:pl}),kind:k})){$('dlg').close();if(k==='visit'){vs=nid;ve=-1;visits();go('viaggio');scrollTo(0,0)}}else $('err').textContent='Non salvato. Riprova.'};
 $('cancel').onclick=()=>$('dlg').close();$('dlg').onclose=()=>form=null;
-$('del').onclick=()=>{const{k,id}=form;if(k==='person'&&all('exp').some(x=>x.payer===id||x.split.includes(id))){$('err').textContent='Questa persona compare in alcune spese: modificale prima di eliminarla.';return}$('dlg').close();if(k==='visit')vs=null;del(id)};
+$('del').onclick=async()=>{const{k,id}=form;if(k==='person'&&all('exp').some(x=>x.payer===id||x.split.includes(id))){$('err').textContent='Questa persona compare in alcune spese: modificale prima di eliminarla.';return}if(k==='visit'&&!await vgone(id))return;$('dlg').close();if(k==='visit')vs=null;del(id)};
 
 // ---- disegno
 function days(){const s=st(),a=new Set(all('plan').map(p=>p.date));if(s.start)for(let d=pd(s.start),e=pd(s.end);d<=e;d.setDate(d.getDate()+1))a.add(iso(d));return[...a].sort()}
@@ -823,9 +824,9 @@ function visits(){
  const s=sched(v),sb=seenBefore(v),names=sb.map(i=>spot(i)?.n).filter(Boolean);
  $('vt').textContent=v.name;$('vi').textContent=`${fd(v.date,{weekday:'long',day:'numeric',month:'long'})}, dalle ${v.time} alle ${hm(s.end)} circa (${dur(s.tot)}).`;
  $('vn').innerHTML=[v.traits.length&&TR().filter(x=>v.traits.includes(x[0])).map(x=>x[1]).join(', '),v.note].filter(Boolean).map(x=>`<p class="soft">${E(x)}</p>`).join('')+(s.tot>195?'<p style="color:var(--red)">Supera le 3 ore: valuta se togliere una tappa.</p>':'')+(names.length?`<p style="color:var(--red)">Insieme avete già visto: ${E(names.join(', '))}.</p>`:'');
- $('vs').innerHTML=s.r.map((x,k)=>`${x.first?'':`<li class="soft small" style="padding:6px 0">${x.w?`${x.w} min a piedi${x.w>35?': meglio con i mezzi':''}`:'Spostamento da calcolare a parte'}</li>`}<li class="${x.s.done?'done':''}"><div class="row"><input type="checkbox" data-vd="${x.i}"${x.s.done?' checked':''} aria-label="Fatta: ${E(x.p.n)}"><span class="time">${hm(x.at)}</span><div class="g"><h3>${E(x.p.n)}</h3><p class="soft">${x.s.min} min</p></div>${guidesOf(x.s.id).length?`<button class="go" data-tell="${x.i}">Racconta</button>`:''}</div>${x.warn?`<p style="color:var(--red)">${x.warn} ${ext(hours(x.s.id),'Verifica gli orari')}</p>`:''}${TIP[x.s.id]?`<p class="soft">${TIP[x.s.id]}</p>`:''}${news(x.s.id)}${D[x.s.id]?.note?`<p>${E(D[x.s.id].note)}</p>`:''}${ve===x.i?`<div class="wrap" style="margin-top:10px"><button data-vm="-5">Meno 5 min</button><button data-vm="5">Più 5 min</button><button data-vo="-1"${k?'':' disabled'}>Prima</button><button data-vo="1"${k<s.r.length-1?'':' disabled'}>Dopo</button><button data-vx>Togli</button></div>`:''}<button class="x" style="padding-left:0" data-ve="${x.i}" aria-expanded="${ve===x.i}">${ve===x.i?'Chiudi':'Modifica tappa'}</button></li>`).join('')||'<li class="soft">Ancora nessuna tappa: aggiungile qui sotto.</li>';
+ $('vs').innerHTML=s.r.map((x,k)=>`${x.first?'':`<li class="soft small" style="padding:6px 0">${x.w?`${x.w} min a piedi${x.w>35?': meglio con i mezzi':''}`:'Spostamento da calcolare a parte'}</li>`}<li class="${x.s.done?'done':''}"><div class="row"><input type="checkbox" data-vd="${x.i}"${x.s.done?' checked':''} aria-label="Fatta: ${E(x.p.n)}"><span class="time">${hm(x.at)}</span><div class="g"><h3>${E(x.p.n)}</h3><p class="soft">${x.s.min} min</p></div>${guidesOf(x.s.id).length?`<button class="go" data-tell="${x.i}">Racconta</button>`:''}</div>${x.warn?`<p style="color:var(--red)">${x.warn} ${ext(hours(x.s.id),'Verifica gli orari')}</p>`:''}${TIP[x.s.id]?`<p class="soft">${TIP[x.s.id]}</p>`:''}${news(x.s.id)}${D[x.s.id]?.note?`<p>${E(D[x.s.id].note)}</p>`:''}${ve===x.i?`<div class="wrap" style="margin-top:10px"><button data-vm="-5">Meno 5 min</button><button data-vm="5">Più 5 min</button><button data-vo="-1"${k?'':' disabled'}>Prima</button><button data-vo="1"${k<s.r.length-1?'':' disabled'}>Dopo</button><button data-vx>Togli</button></div>`:''}<div class="fs" data-fs="${E(x.s.id)}"></div><label class="fadd">Aggiungi foto<input type="file" accept="image/*" multiple data-fadd="${E(x.s.id)}" aria-label="Aggiungi foto: ${E(x.p.n)}"></label><button class="x" data-ve="${x.i}" aria-expanded="${ve===x.i}">${ve===x.i?'Chiudi':'Modifica tappa'}</button></li>`).join('')||'<li class="soft">Ancora nessuna tappa: aggiungile qui sotto.</li>';
  $('va').innerHTML='<option value="">Scegli un luogo…</option>'+[...P.map(p=>[p.id,p.n]),...all('mine').filter(m=>cityOf(m)===city).map(m=>[m.id,m.name])].filter(p=>!v.stops.some(x=>x.id===p[0])).map(p=>`<option value="${E(p[0])}">${E(p[1])}</option>`).join('');
- $('vmsg').textContent=invite(v);
+ $('vmsg').textContent=invite(v);photos();
 }
 function addStop(id){const n=D[vs]?.kind==='visit'?vs:nextV(true)?.id;if(!n){openF('visit');return}if(D[n].stops.some(s=>s.id===id)){toast('È già nella visita con '+D[n].name+'.');return}
  const old=D[n];setV(n,v=>v.stops.push({id,min:MIN[id]||spot(id)?.min||30,done:false})).then(ok=>ok&&toast('Aggiunto alla visita con '+old.name+'.',()=>setV(n,v=>{v.stops=v.stops.filter(s=>s.id!==id)})))}
@@ -1168,6 +1169,35 @@ async function take(){if(taking||!req)return;if(!ready){bmsg('Attendi: sto ancor
  }finally{taking=false}}
 $('cinfo').addEventListener('click',e=>{if(!e.target.closest('[data-news]'))return;if(req&&!$('br').hidden&&$('brr').value.trim()&&!confirm('C\'è già una richiesta aperta. Vuoi sostituirla?'))return;bmsg('');$('brr').value='';setReq({k:'news',n:cname(),c:city,q:askNews()});$('br').scrollIntoView({block:'start'})});
 bridge();
+// ---- foto della visita: solo su questo telefono (IndexedDB), mai inviate
+let fdb;const FU=new Map();
+const FD=()=>fdb??=new Promise((ok,no)=>{const r=indexedDB.open('pisa-in-tasca-foto',1);r.onupgradeneeded=()=>r.result.createObjectStore('foto',{keyPath:'id'}).createIndex('v','v');r.onsuccess=()=>{r.result.onclose=()=>fdb=null;ok(r.result)};r.onerror=()=>no(r.error)}).catch(e=>{fdb=null;throw e});
+const fx=async(m,f)=>{const d=await FD();return new Promise((ok,no)=>{const t=d.transaction('foto',m),q=f(t.objectStore('foto'));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error||q?.error)})};
+const fof=async v=>(await fx('readonly',s=>s.index('v').getAll(v))).sort((a,b)=>a.at-b.at),fget=id=>fx('readonly',s=>s.get(id));
+const furl=(f,k)=>{const i=f.id+k;if(!FU.has(i))FU.set(i,URL.createObjectURL(new Blob([f[k]],{type:'image/jpeg'})));return FU.get(i)},fdrop=id=>{for(const k of['b','m'])if(FU.has(id+k)){URL.revokeObjectURL(FU.get(id+k));FU.delete(id+k)}};
+async function fshrink(file){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();
+  const mk=async(max,q)=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const b=await new Promise(z=>c.toBlob(z,'image/jpeg',q));c.width=c.height=0;if(!b)throw Error('foto');return b.arrayBuffer()};
+  return{b:await mk(2000,.85),m:await mk(320,.75)}}finally{URL.revokeObjectURL(u)}}
+let fseq=0,fL=[];
+async function photos(){const n=++fseq,v=vs;if(D[v]?.kind!=='visit'||!document.querySelector('[data-fs]'))return;let L;try{L=await fof(v)}catch(e){return}if(n!==fseq)return;fL=L;
+ document.querySelectorAll('[data-fs]').forEach(el=>{const l=L.filter(f=>f.p===el.dataset.fs);el.innerHTML=l.map((f,i)=>`<button data-foto="${E(f.id)}" aria-label="Apri la foto ${i+1} di ${E(spot(f.p)?.n||'questa tappa')}"><img src="${furl(f,'m')}" alt=""></button>`).join('')});
+ const X=L.filter(f=>!D[v].stops.some(s=>s.id===f.p));$('fx').hidden=!X.length;$('fxs').innerHTML=X.map((f,i)=>`<button data-foto="${E(f.id)}" aria-label="Apri la foto ${i+1} di una tappa tolta"><img src="${furl(f,'m')}" alt=""></button>`).join('');
+ $('fall').hidden=!L.length;$('fall').textContent=L.length===1?'Condividi la foto':`Condividi le ${L.length} foto`}
+document.addEventListener('change',async e=>{const i=e.target.closest('[data-fadd]');if(!i)return;const F=[...i.files],p=i.dataset.fadd,v=vs;i.value='';if(!F.length||!D[v])return;let ok=0,full=false;toast(F.length>1?`Salvo ${F.length} foto…`:'Salvo la foto…');
+ for(const f of F){try{const x=await fshrink(f);await fx('readwrite',s=>s.put({id:uid(),v,p,at:Date.now()+ok,...x}));ok++}catch(e){if(e?.name==='QuotaExceededError'){full=true;break}}}
+ if(ok)navigator.storage?.persist?.().catch(()=>{});await photos();toast(full?'Spazio esaurito: condividi o elimina qualche foto e riprova.':ok===F.length?(ok>1?`${ok} foto salvate su questo telefono.`:'Foto salvata su questo telefono.'):ok?`Salvate ${ok} foto su ${F.length}. Le altre non si possono leggere.`:'Questo file non si può leggere come foto.')});
+let fo=null;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-foto]');if(!b)return;try{fo=await fget(b.dataset.foto)}catch(x){fo=null}if(!fo){toast('Non riesco ad aprire questa foto.');return}$('fimg').src=furl(fo,'b');const t=spot(fo.p)?.n||'Foto';$('fimg').alt='Foto: '+t;$('ft').textContent=t;$('fdlg').showModal()});
+$('fdlg').addEventListener('close',()=>{$('fimg').removeAttribute('src');if(fo&&FU.has(fo.id+'b')){URL.revokeObjectURL(FU.get(fo.id+'b'));FU.delete(fo.id+'b')}fo=null});
+$('fclose').onclick=()=>$('fdlg').close();
+const ffile=(f,i)=>new File([f.b],`${(spot(f.p)?.n||'foto').normalize('NFD').replace(/[^\w]+/g,'-').toLowerCase()}-${i+1}.jpg`,{type:'image/jpeg'});
+async function fsend(L){const F=L.map(ffile);if(navigator.canShare?.({files:F})){try{await navigator.share({files:F})}catch(e){if(e.name!=='AbortError')toast('Condivisione non riuscita. Prova con una foto alla volta.')}return}
+ for(const f of F){const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}}
+$('fshare').onclick=()=>{if(fo)fsend([fo])};
+$('fall').onclick=()=>{if(fL.length)fsend(fL)};
+async function vgone(id){let L=[];try{L=await fof(id)}catch(e){}if(L.length&&!confirm(L.length===1?'Questa visita contiene una foto, che verrà eliminata. Continuare?':`Questa visita contiene ${L.length} foto, che verranno eliminate. Continuare?`))return false;
+ if(L.length)setTimeout(async()=>{if(D[id])return;for(const f of L){await fx('readwrite',s=>s.delete(f.id)).catch(()=>{});fdrop(f.id)}},7000);return true}
+$('fdel').onclick=async()=>{const f=fo;if(!f)return;$('fdlg').close();try{await fx('readwrite',s=>s.delete(f.id))}catch(e){toast('Non riesco a eliminarla. Riprova.');return}fdrop(f.id);await photos();toast('Foto eliminata.',async()=>{await fx('readwrite',s=>s.put(f)).catch(()=>{});photos()})};
 const ro=new ResizeObserver(()=>{if(tab==='luoghi')places()});ro.observe($('map'));
 const hot=null,start=s=>{if(s?.day)day=s.day;if(s?.cat)cat=s.cat;if(s?.vs)vs=s.vs;if(s?.gs)openG(s.gs,s.gi||0);show(s?.tab||location.hash.slice(1),false);draw();if(s?.form){const w=setInterval(()=>{if(ready){clearInterval(w);openF(s.form.k,s.form.id,s.vals);if(s.form.place)form.place=s.form.place}},200)}};
 hot?.snapshot?.(()=>({tab,day,cat,vs,gs,gi,form,vals:form?raw():null}));
