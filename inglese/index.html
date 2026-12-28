@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inglese in tasca</title>
+<meta name="description" content="Impara a parlare inglese: ascolta, ripeti, conversa. Dal livello A1 al C1, per chi parla italiano.">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Inglese">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#12161c" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icona-192.png"><link rel="apple-touch-icon" href="icona-180.png">
+<style>
+@font-face{font-family:Figtree;font-weight:400;font-display:swap;src:url(../figtree-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(../figtree-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:700;font-display:swap;src:url(../figtree-latin-700-normal.woff2) format('woff2')}
+/* Ogni livello è una linea della metropolitana: --line per i fondi, --text per testi e bordi. */
+:root{color-scheme:light dark;--bg:#fff;--ink:#141a22;--soft:#566270;--rule:#d9dfe6;--fill:#eff2f5;--ok:#0a7040;--no:#b3261e;--line:#0a7040;--text:#0a7040}
+[data-lv=A1]{--line:#0a7040;--text:#0a7040}[data-lv=A2]{--line:#0b59b0;--text:#0b59b0}[data-lv=B1]{--line:#c22318;--text:#c22318}[data-lv=B2]{--line:#86227a;--text:#86227a}[data-lv=C1]{--line:#9a4a08;--text:#9a4a08}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--ink:#eef1f5;--soft:#a3afbd;--rule:#333c48;--fill:#1e252e;--ok:#62d39b;--no:#ff9188;--text:#62d39b}
+[data-lv=A1]{--text:#62d39b}[data-lv=A2]{--text:#82b8ff}[data-lv=B1]{--text:#ff9188}[data-lv=B2]{--text:#eb9ee0}[data-lv=C1]{--text:#f5b06e}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+h1{font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.02em;text-wrap:balance}h2{font-size:21px;line-height:1.25;text-wrap:balance}h3{font-size:18px;line-height:1.3}
+h1:focus,h2:focus{outline:0}
+button{font:inherit;font-weight:600;color:inherit;cursor:pointer;min-height:48px;border:0;border-radius:12px;background:var(--fill);padding:10px 18px;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--line);color:#fff}.plain{background:none;color:var(--text)}.danger{color:var(--no)}
+:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.soft{color:var(--soft)}.small{font-size:15px}
+main{max-width:640px;margin:auto;padding:max(24px,env(safe-area-inset-top)) 20px 110px}
+.stack{display:grid;gap:16px}.wrap{display:flex;flex-wrap:wrap;gap:10px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--rule);display:grid;grid-template-columns:repeat(4,1fr);padding:4px max(8px,calc(50vw - 320px)) max(6px,env(safe-area-inset-bottom));z-index:2}
+nav button{background:none;color:var(--soft);font-size:13px;min-height:54px;padding:4px 0;display:grid;justify-items:center;align-content:center;gap:2px;position:relative}
+nav [aria-current]{color:var(--text)}
+nav i{position:absolute;top:2px;left:calc(50% + 6px);background:var(--line);color:#fff;border-radius:10px;font:700 12px/20px Figtree,sans-serif;min-width:20px;padding:0 5px}
+/* percorso */
+.lvs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:22px 0 26px}.lvs button{padding:8px 0;border-bottom:5px solid var(--line);border-radius:10px 10px 4px 4px}
+.lvs [aria-pressed=true]{background:var(--line);color:#fff}
+.tube{margin-top:18px}.tube li{position:relative}
+.tube li:not(:last-child)::before{content:'';position:absolute;left:14px;top:44px;bottom:-44px;width:8px;background:var(--line)}
+.tube button{position:relative;width:100%;display:grid;grid-template-columns:36px 1fr;gap:16px;align-items:center;text-align:start;background:none;padding:14px 0;min-height:88px;font-weight:400}
+.stop{width:36px;height:36px;border-radius:50%;border:7px solid var(--line);background:var(--bg);display:grid;place-items:center;z-index:1}
+.done .stop{background:var(--line);color:#fff}.stop svg{width:20px;height:20px;stroke-width:3.5}
+.next h3::after{content:'Prossima fermata';display:block;color:var(--text);font-size:14px;font-weight:600}
+/* suoni */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:22px}
+.grid button{display:grid;gap:2px;text-align:start;align-content:start;padding:14px 16px 16px;font-weight:400}
+.sym{font-size:34px;font-weight:700;line-height:1.1;color:var(--text)}.grid .best{font-size:14px;color:var(--ok);font-weight:600}
+/* lezione */
+.run{min-height:100dvh;display:flex;flex-direction:column;max-width:640px;margin:auto;padding:max(12px,env(safe-area-inset-top)) 20px 0}
+.top{display:flex;align-items:center;gap:12px;margin:0 -12px 0 -12px}.top button{background:none;padding:12px}
+.bar{flex:1;height:8px;border-radius:4px;background:var(--fill);overflow:hidden;margin-right:12px}.bar i{display:block;height:100%;background:var(--line);transition:width .25s}
+.step{flex:1;padding:20px 0 28px;display:grid;gap:20px;align-content:start}
+.foot{position:sticky;bottom:0;background:var(--bg);padding:12px 0 max(16px,env(safe-area-inset-bottom));display:flex;gap:10px}.foot button{flex:1}
+.kind{color:var(--text);font-weight:600;font-size:15px}
+.say{font-size:clamp(28px,8vw,38px);line-height:1.2;font-weight:700;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:break-word}
+.say.mid{font-size:24px}
+.say .y{color:var(--ok)}.say .n{color:var(--no);text-decoration:underline wavy;text-decoration-thickness:2px;text-underline-offset:6px}
+.tip{border-top:1px solid var(--rule);padding-top:16px}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ctl button{display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 8px}
+.ctl .mic{grid-column:1/-1;min-height:64px;background:var(--line);color:#fff;font-size:19px}
+.ctl .mic.on{background:var(--ink);color:var(--bg)}.ctl .wide{grid-column:1/-1}
+.wave{display:flex;gap:4px;height:22px;align-items:center}.wave b{width:4px;height:100%;border-radius:2px;background:currentColor;animation:w .7s ease-in-out infinite alternate}.wave b:nth-child(2){animation-delay:-.35s}.wave b:nth-child(3){animation-delay:-.55s}
+@keyframes w{from{transform:scaleY(.25)}}
+.fb:empty{display:none}.fb{display:grid;gap:6px}.fb button{justify-self:start;padding-inline:0}
+.opts{display:grid;gap:10px}.opts button{text-align:start;padding:14px 16px;border:2px solid transparent}
+.opts .y{border-color:var(--ok);color:var(--ok);opacity:1}.opts .n{border-color:var(--no);color:var(--no);opacity:1}
+.talk{display:grid;gap:12px}.talk li{max-width:88%;padding:12px 16px;border-radius:16px;background:var(--fill);justify-self:start}.talk .me{justify-self:end;border:2px solid var(--line);background:none}
+.talk p:first-child{font-weight:600}.now{border-top:1px solid var(--rule);padding-top:18px;display:grid;gap:14px}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:10px}.words button{text-align:start;display:grid}.words span{font-weight:400;font-size:15px;color:var(--soft)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pair button{font-size:26px;min-height:110px;border:2px solid transparent}.pair .y{border-color:var(--ok);color:var(--ok);opacity:1}.pair .n{border-color:var(--no);color:var(--no);opacity:1}
+.rows li{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
+section+section{margin-top:34px}
+#toast{position:fixed;inset:auto 16px 96px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 18px;z-index:9;display:flex;gap:14px;align-items:center}#toast:empty{display:none}
+#toast button{background:none;color:inherit;text-decoration:underline;padding:0;min-height:32px}
+dialog{border:0;border-radius:18px;padding:24px;width:min(100% - 32px,420px);background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app"></div><div id="toast" role="status"></div>
+<dialog id="ask" aria-labelledby="askt"><form method="dialog" class="stack"><h2 id="askt"></h2><p id="askp"></p><div class="wrap"><button value="no">Annulla</button><button value="yes" id="asky" class="danger"></button></div></form></dialog>
+<noscript>Per usare l'app serve JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body></html>
