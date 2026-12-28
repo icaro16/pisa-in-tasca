@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prova del microfono</title><meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#141a22;--fill:#eff2f5;--go:#0b59b0}@media(prefers-color-scheme:dark){:root{--bg:#12161c;--ink:#eef1f5;--fill:#1e252e}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0 auto;max-width:640px;padding:max(24px,env(safe-area-inset-top)) 20px 40px;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+h1{font-size:26px;line-height:1.2;margin:0 0 12px}button,a.b{display:block;width:100%;font:600 19px/1.3 system-ui,sans-serif;min-height:64px;border:0;border-radius:12px;background:var(--go);color:#fff;margin:16px 0;padding:14px;cursor:pointer}
+button:disabled{opacity:.5}a{color:inherit}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.45 ui-monospace,monospace;background:var(--fill);padding:12px;border-radius:10px}
+</style></head><body>
+<h1 id="t">Prova del microfono</h1><p id="p" role="status"></p><button id="b"></button><pre id="o" hidden></pre><button id="c" hidden>Copia i risultati</button><p><a href="./">Torna all'app</a></p>
+<script type="module">
+// Misura quale condizione blocca il secondo ascolto su iPhone. Ogni prova: due ascolti, su una pagina appena ricaricata.
+import { clip } from './dati.js';
+const $ = i => document.getElementById(i), SR = window.SpeechRecognition || window.webkitSpeechRecognition, K = 'prova-microfono';
+const TESTS = ['senza audio', 'audio in mezzo', 'audio + sessione', 'audio + stesso oggetto', 'audio Web Audio', 'audio + microfono aperto prima'];
+let S; try { S = JSON.parse(sessionStorage.getItem(K)); } catch { /* prima volta */ } S ||= { n: 0, out: [] };
+const src = clip('E', 'Hi, nice to meet you.'), au = new Audio(); let ctx, one;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function sound() {
+  if (S.n === 4) {
+    ctx ||= new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
+    const b = await ctx.decodeAudioData(await (await fetch(src)).arrayBuffer()), s = ctx.createBufferSource();
+    s.buffer = b; s.connect(ctx.destination); s.start(); await sleep(b.duration * 1000 + 200); return;
+  }
+  au.src = src; await au.play(); await Promise.race([new Promise(r => { au.onended = r; }), sleep(5000)]);
+}
+function listen() {
+  return new Promise(ok => {
+    const r = S.n === 3 ? (one ||= new SR()) : new SR(), t0 = Date.now(), ev = []; let txt = '', done = false;
+    const log = x => ev.push(x + '@' + ((Date.now() - t0) / 1000).toFixed(1));
+    const end = () => { if (done) return; done = true; clearTimeout(a); clearTimeout(z); ok((txt ? 'SI «' + txt + '» ' : 'NO ') + ev.join(' ')); };
+    r.lang = 'en-GB'; r.interimResults = true; r.continuous = false;
+    r.onstart = () => { log('start'); $('p').textContent = 'Ti ascolto: di’ «hello».'; };
+    r.onaudiostart = () => log('audio'); r.onsoundstart = () => log('suono'); r.onspeechstart = () => log('voce');
+    r.onresult = e => { const x = e.results[0]; if (!txt) log('testo'); txt = x[0].transcript; if (x.isFinal) log('finale'); clearTimeout(a); a = setTimeout(() => r.stop(), 1500); };
+    r.onerror = e => log('err:' + e.error); r.onend = () => { log('fine'); end(); };
+    let a = setTimeout(() => { log('stop'); r.stop(); }, 8000); const z = setTimeout(() => { log('mai-chiuso'); end(); }, 14000);
+    try { r.start(); } catch (e) { log('eccezione:' + e.name); end(); }
+  });
+}
+const label = n => `Ascolto ${n} di 2: tocca e di’ «hello»`;
+function show() {
+  if (!SR) { $('p').textContent = 'Qui il riconoscimento vocale non esiste.'; $('b').hidden = true; return; }
+  if (S.n >= TESTS.length) {
+    $('t').textContent = 'Finito, grazie!'; $('p').textContent = 'Copia i risultati e incollali nella chat, oppure manda una foto di questa schermata.';
+    const app = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /OS (\d+[_\d]*)/.exec(navigator.userAgent)?.[1] || navigator.userAgent;
+    $('o').textContent = `${ios} ${app ? 'icona' : 'browser'} sessione:${'audioSession' in navigator}\n` + S.out.join('\n'); $('o').hidden = $('c').hidden = false;
+    $('c').onclick = async () => { try { await navigator.clipboard.writeText($('o').textContent); $('c').textContent = 'Copiato'; } catch { $('c').textContent = 'Non riesco a copiare: manda una foto'; } };
+    $('b').textContent = 'Rifai da capo'; $('b').onclick = () => { sessionStorage.removeItem(K); location.reload(); }; return;
+  }
+  $('t').textContent = `Prova ${S.n + 1} di ${TESTS.length}`; $('p').textContent = 'Aspetta «Ti ascolto», poi di’ «hello». In alcune prove senti prima una frase.';
+  $('b').textContent = S.n === 0 ? label(1) : 'Tocca per cominciare';
+  let k = 0, heard = false; const res = [];
+  $('b').onclick = async () => {
+    $('b').disabled = true;
+    try {
+      if (S.n > 0 && !heard) { $('p').textContent = 'Ascolta…'; await sound(); heard = true; $('p').textContent = ''; $('b').textContent = label(k + 1); $('b').disabled = false; return; }
+      au.pause(); if (S.n === 2 && 'audioSession' in navigator) navigator.audioSession.type = 'play-and-record';
+      if (S.n === 5) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
+      $('p').textContent = 'Un attimo…'; res.push(await listen());
+    } catch (e) { res.push('ERRORE ' + e.name + ' ' + e.message); }
+    k++; heard = false;
+    if (k < 2) { $('p').textContent = 'Bene, ancora una volta.'; $('b').textContent = S.n === 0 ? label(2) : 'Tocca per continuare'; $('b').disabled = false; return; }
+    S.out.push(`${S.n + 1} ${TESTS[S.n]}\n  a ${res[0]}\n  b ${res[1]}`); S.n++; sessionStorage.setItem(K, JSON.stringify(S)); location.reload();
+  };
+}
+show();
+</script></body></html>

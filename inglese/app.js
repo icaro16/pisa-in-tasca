@@ -110,6 +110,8 @@ function listen(onReady, onText) {
       try { it.start(); } catch { shut(); end('service-not-allowed'); }
     };
     listening = me;
+    // Su iPhone, dopo un ascolto, riprodurre audio riporta il telefono in sola riproduzione: si chiede di tenere anche il microfono.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch { /* non previsto qui */ }
     player.removeAttribute('src'); player.load(); // libera l'audio, che su iPhone può togliere il microfono all'ascolto
     open();
   });
@@ -397,9 +399,10 @@ const views = {
       <section><h2>Livello</h2>${levelButtons(D.lv)}<button data-go="test">Rifai il test</button></section>
       <section class="stack"><h2>Senza internet</h2><p class="soft" id="vst">Le voci si salvano quando le ascolti.</p><button id="vdl" style="justify-self:start">Scarica tutte le voci</button></section>
       <section class="stack"><h2>Microfono e dati</h2><p class="soft">I progressi restano solo su questo telefono. Quando tocchi «Tocca e parla», il riconoscimento è fatto dal browser, che di solito invia l'audio ai server di chi lo produce (Google o Apple). Le registrazioni di «Registrati e riascoltati» non lasciano il telefono e non vengono conservate.</p>
-      <p class="soft">Il riconoscimento dice se la frase si capisce, non dà un voto all'accento.</p><button id="wipe" class="danger" style="justify-self:start">Cancella i progressi</button></section>
-      <section><p class="soft small">Voci sintetiche: modello Kokoro 82M (licenza Apache 2.0). Carattere Figtree, licenza SIL Open Font License 1.1.</p></section>`);
+      <p class="soft">Il riconoscimento dice se la frase si capisce, non dà un voto all'accento.</p><p>Il microfono non ti sente? <a href="prova.html">Fai la prova del microfono</a></p><button id="wipe" class="danger" style="justify-self:start">Cancella i progressi</button></section>
+      <section><p class="soft small">Voci sintetiche: modello Kokoro 82M (licenza Apache 2.0). Carattere Figtree, licenza SIL Open Font License 1.1. Versione <span id="ver">non salvata</span>.</p></section>`);
     setLevel(); voices();
+    globalThis.caches?.keys().then(k => { const v = k.filter(x => /^inglese-[0-9a-f]{6}$/.test(x)).pop(); if (v && $('#ver')) $('#ver').textContent = v.slice(8); });
     $('#wipe').onclick = async () => { if (await ask('Cancellare i progressi?', 'Lezioni, ripasso e livello ripartono da zero. Non si può annullare.', 'Cancella')) { D = blank(); save(); go(''); } };
   },
 };
