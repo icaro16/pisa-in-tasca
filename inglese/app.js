@@ -74,6 +74,21 @@ function quiet() { if (!player.paused) lastSound = Date.now(); player.pause(); f
 // I telefoni reggono un solo ascolto alla volta: il nuovo parte quando il precedente si è chiuso davvero (closing).
 let closing = null, lastTrace = '';
 const safari = 'audioSession' in navigator;
+
+// Su iPhone il microfono può restare muto dopo il primo ascolto, ma su una pagina appena caricata funziona.
+// Allora si ricarica e si riprende dallo stesso punto. Da lì in poi, per questa sessione, lo si fa prima che si blocchi.
+let listens = 0, live = null, back = null;
+const BACK = 'inglese-ripresa', STUCK = 'inglese-riavvia';
+try { back = JSON.parse(sessionStorage.getItem(BACK)); sessionStorage.removeItem(BACK); } catch { /* niente da riprendere */ }
+if (back && (back.hash !== location.hash || Date.now() - back.at > 60000)) back = null;
+function restart(n, stuck) {
+  try {
+    if (stuck) sessionStorage.setItem(STUCK, '1');
+    sessionStorage.setItem(BACK, JSON.stringify({ hash: location.hash, at: Date.now(), n, data: live.data, stuck }));
+  } catch { return false; }
+  location.reload(); return true;
+}
+const tired = () => { try { return safari && listens > 0 && !!sessionStorage.getItem(STUCK); } catch { return false; } };
 function listen(onReady, onText) {
   return new Promise((ok, no) => {
     let r, done = false, texts = null, sound = false, t, closed, began = 0, tries = 0;
@@ -81,8 +96,8 @@ function listen(onReady, onText) {
     const wait = (ms, f) => { clearTimeout(t); t = setTimeout(f, ms); };
     const end = (err, final) => {
       if (done) return; done = true; clearTimeout(t); if (listening === me) listening = null;
-      // Dopo un risultato definitivo basta stop: abort può lasciare Safari bloccato.
-      if (r && closing) { try { final ? r.stop() : r.abort(); } catch { /* già chiuso */ } setTimeout(closed, 2000); }
+      // Dopo un risultato definitivo si chiude da solo: altri comandi possono lasciare Safari bloccato.
+      if (r && closing) { if (!final) try { r.abort(); } catch { /* già chiuso */ } setTimeout(closed, 2000); }
       if (texts && err !== 'aborted') ok(texts); else { lastTrace = trace.join(' '); no(err === 'no-speech' && sound ? 'not-understood' : err); }
     };
     const close = () => { try { r?.stop(); } catch { /* già chiuso */ } wait(2000, () => end('no-speech')); };
@@ -95,11 +110,11 @@ function listen(onReady, onText) {
     const open = () => {
       if (done) return;
       if (closing) { closing.then(open); return; }
-      const it = r = new SR(); tries++; began = Date.now();
+      const it = r = new SR(); tries++; listens++; began = Date.now();
       const mine = closing = new Promise(f => { closed = () => { if (closing === mine) closing = null; f(); }; }), shut = closed;
       it.lang = 'en-GB'; if (!safari) it.maxAlternatives = 5; it.interimResults = true; it.continuous = false;
       it.onaudiostart = () => note('audio');
-      it.onstart = () => { note('start'); if (done) return; onReady(); wait(10000, close); };
+      it.onstart = () => { note('start'); if (done) return; onReady(); wait(safari && listens > 1 ? 6000 : 10000, close); };
       it.onspeechstart = () => { sound = true; note('voce'); };
       it.onresult = e => {
         if (done) return;
@@ -171,6 +186,7 @@ function speakBox(host, text, { hidden = false, mid = false, onHeard = () => {} 
       onHeard(r);
     } catch (e) {
       if (e === 'aborted') { if (!host.isConnected) return; }
+      else if (e === 'no-speech' && safari && listens > 1 && live && restart(live.n, true)) return;
       else {
         if (['service-not-allowed', 'not-allowed', 'network', 'language-not-supported'].includes(e)) srOff = e !== 'network' || !navigator.onLine;
         fb.innerHTML = `<p>${esc(micErr[e] || 'Il riconoscimento vocale non ha risposto. Riprova.')}</p><p class="small soft">Codice: ${esc(e)} ${esc(lastTrace)}</p>`;
@@ -198,13 +214,17 @@ function speakBox(host, text, { hidden = false, mid = false, onHeard = () => {} 
 }
 
 // ---------- motore delle lezioni ----------
-function run({ lv = D.lv || 'A1', steps, exit, total }) {
+function run({ lv = D.lv || 'A1', steps, exit, total, data }) {
   document.body.dataset.lv = lv;
   $('#app').innerHTML = `<div class="run"><div class="top"><button aria-label="Esci">${ic.x}</button><div class="bar" role="progressbar" aria-label="Avanzamento" aria-valuemin="0" aria-valuemax="100"><i></i></div></div><div class="step"></div><div class="foot"></div></div>`;
   $('.top button').onclick = () => go(exit);
-  let n = -1;
+  let n = data && back ? back.n - 1 : -1;
+  live = data ? { n, data } : null;
+  if (live && back?.stuck) toast('Ho riavviato il microfono: tocca e riprova.');
+  back = null;
   const next = () => {
     if (++n >= steps.length) return go(exit);
+    if (live) { live.n = n; if (tired() && restart(n)) return; }
     quiet();
     const pc = Math.round(100 * n / (total || steps.length - 1 || 1)), bar = $('.bar'), host = document.createElement('div');
     bar.setAttribute('aria-valuenow', pc); bar.firstChild.style.width = pc + '%';
@@ -256,14 +276,16 @@ const sRecall = (p, onRate) => (h, a) => {
   const box = speakBox($('.stack', h), p.en, { hidden: true, mid: true, onHeard: r => { if (!open) vote(r.score >= .8); } });
   a.button('Mostra la risposta', () => { quiet(); box.show(); play(p.en); vote(); });
 };
-const sTalk = d => (h, a) => {
+const sTalk = (d, st) => (h, a) => {
   h.innerHTML = `<h2 class="kind">Conversazione</h2><p>${esc(d.s)}</p><ol class="talk"></ol><div class="now"></div>`;
-  const list = $('.talk', h), now = $('.now', h); let i = 0;
+  const list = $('.talk', h), now = $('.now', h); let i = st.turn || 0;
   const bubble = ([w, en, it]) => {
     const li = document.createElement('li'); if (w === 'B') li.className = 'me';
-    li.innerHTML = `<p lang="en">${esc(en)}</p><p class="small soft">${esc(it)}</p>`; list.append(li);
+    li.innerHTML = `<p lang="en">${esc(en)}</p><p class="small soft">${esc(it)}</p>${w === 'A' ? `<button class="plain">${ic.play}Riascolta</button>` : ''}`; list.append(li);
+    const b = $('button', li); if (b) b.onclick = () => { if (!now.hidden) { quiet(); play(en, { voice: 'G' }); } };
   };
   const turn = async () => {
+    st.turn = i; if (tired() && restart(live.n)) return;
     a.clear(); now.replaceChildren(); now.hidden = true;
     const line = d.l[i];
     if (!line) { a.button('Fine della conversazione'); return; }
@@ -279,20 +301,21 @@ const sTalk = d => (h, a) => {
     a.button('Avanti', () => { quiet(); bubble(line); i++; turn(); }, '');
     now.scrollIntoView({ block: 'end' });
   };
-  now.hidden = true; a.button('Inizia', turn);
+  now.hidden = true; d.l.slice(0, i).forEach(bubble); a.button(i ? 'Continua la conversazione' : 'Inizia', turn);
+  list.lastChild?.scrollIntoView({ block: 'center' });
 };
 
 function startLesson(l) {
   if (!l) return go('percorso');
   caches?.open('inglese-voci').then(c => [...l.p.map(p => clip('E', p[0])), ...l.d.l.map(([w, t]) => clip(w === 'A' ? 'G' : 'E', t))].forEach(async u => { if (!await c.match(u)) c.add(u).catch(() => {}); })).catch(() => {});
-  let right = 0;
-  const count = r => { if (r) right++; };
-  const recall = mix(l.p).slice(0, 3).map(p => sRecall(PHRASES.get(p[0])));
-  run({ lv: l.lv, exit: 'percorso', steps: [sNote(l), ...l.p.map(sPhrase), ...l.x.map(x => sQuiz(x, count)), ...recall, sTalk(l.d), (h, a) => {
+  const st = back?.data || { right: 0, recall: mix(l.p).slice(0, 3).map(p => p[0]) };
+  const count = r => { if (r) st.right++; };
+  const recall = st.recall.map(en => sRecall(PHRASES.get(en)));
+  run({ data: st, lv: l.lv, exit: 'percorso', steps: [sNote(l), ...l.p.map(sPhrase), ...l.x.map(x => sQuiz(x, count)), ...recall, sTalk(l.d, st), (h, a) => {
     l.p.forEach(p => { if (!D.srs[p[0]]) schedule(p[0], 0); });
     D.done[l.id] = today(); studied();
     const nx = LESSONS[LESSONS.indexOf(l) + 1];
-    h.innerHTML = `<p class="kind">Lezione completata</p><h1>Well done!</h1><p>${right === l.x.length ? 'Tutti gli esercizi giusti al primo colpo.' : `${right} esercizi giusti su ${l.x.length}.`} Le frasi di oggi tornano domani nel ripasso: è così che restano in testa.</p>
+    h.innerHTML = `<p class="kind">Lezione completata</p><h1>Well done!</h1><p>${st.right === l.x.length ? 'Tutti gli esercizi giusti al primo colpo.' : `${st.right} esercizi giusti su ${l.x.length}.`} Le frasi di oggi tornano domani nel ripasso: è così che restano in testa.</p>
       <div class="tip"><h3>Un compito facile</h3><p>Prima di dormire ridì a voce alta: <b lang="en">${esc(l.p[0][0])}</b></p></div>`;
     a.button('Torna al percorso', a.next, nx ? '' : 'go'); if (nx) a.button('Prossima lezione', () => go('lezione/' + nx.id));
   }] });
@@ -300,7 +323,7 @@ function startLesson(l) {
 
 function startSound(s) {
   if (!s) return go('suoni');
-  let right = 0; const count = r => { if (r) right++; };
+  const st = back?.data || { right: 0 }, count = r => { if (r) st.right++; };
   const drill = s.pairs ? mix([...s.pairs, ...s.pairs]).slice(0, 6).map(pair => (h, a) => {
     const said = pair[Math.random() * 2 | 0];
     h.innerHTML = `<h2>Quale parola senti?</h2><div class="ctl"><button class="wide">${ic.play}Riascolta</button></div><div class="pair">${pair.map(w => `<button lang="en">${w}</button>`).join('')}</div><div class="fb" aria-live="polite"></div>`;
@@ -322,22 +345,22 @@ function startSound(s) {
     h.innerHTML = `<h2 class="kind">Ora dillo tu</h2><div class="stack"></div><p>${esc(it)}</p>`;
     speakBox($('.stack', h), en); a.button('Avanti', a.next, ''); play(en);
   };
-  run({ exit: 'suoni', steps: [(h, a) => {
+  run({ data: st, exit: 'suoni', steps: [(h, a) => {
     h.innerHTML = `<p class="kind">Suono ${esc(s.ipa)}</p><h1 lang="en">${esc(s.t)}</h1><p>${esc(s.how)}</p><p class="tip"><b>Errore tipico.</b> ${esc(s.err)}</p>
       <h3>Tocca e ascolta</h3><div class="words">${s.w.map(([en, it]) => `<button data-w="${esc(en)}"><b lang="en">${esc(en)}</b><span>${esc(it)}</span></button>`).join('')}</div>`;
     $$('[data-w]', h).forEach(b => { b.onclick = () => play(b.dataset.w); }); a.button('Allena l’orecchio');
   }, ...drill, ...s.w.slice(0, 3).map(say), say(s.s), (h, a) => {
-    D.sounds[s.id] = Math.max(D.sounds[s.id] || 0, Math.round(100 * right / drill.length)); studied();
-    h.innerHTML = `<p class="kind">Allenamento finito</p><h1>${right} su ${drill.length} a orecchio</h1><p>${right === drill.length ? 'Orecchio perfetto. Adesso cerca questo suono nelle frasi delle lezioni.' : 'Normale: l’orecchio si abitua con qualche giorno di pratica. Se non senti la differenza è difficile dirla, quindi torna qui domani.'}</p>`;
+    D.sounds[s.id] = Math.max(D.sounds[s.id] || 0, Math.round(100 * st.right / drill.length)); studied();
+    h.innerHTML = `<p class="kind">Allenamento finito</p><h1>${st.right} su ${drill.length} a orecchio</h1><p>${st.right === drill.length ? 'Orecchio perfetto. Adesso cerca questo suono nelle frasi delle lezioni.' : 'Normale: l’orecchio si abitua con qualche giorno di pratica. Se non senti la differenza è difficile dirla, quindi torna qui domani.'}</p>`;
     a.button('Rifai', () => startSound(s), ''); a.button('Altri suoni');
   }] });
 }
 
 function startReview() {
-  const list = due().slice(0, 15).map(k => PHRASES.get(k)); let knew = 0;
+  const st = back?.data || { knew: 0, keys: due().slice(0, 15) }, list = st.keys.map(k => PHRASES.get(k));
   if (!list.length) return go('ripasso');
-  run({ exit: 'ripasso', steps: [...list.map(p => sRecall(p, k => { if (k) knew++; studied(); })), (h, a) => {
-    h.innerHTML = `<p class="kind">Ripasso finito</p><h1>${plural(knew, 'frase ricordata', 'frasi ricordate')} su ${list.length}</h1><p>Quelle che sapevi torneranno tra qualche giorno, le altre già domani.</p>`;
+  run({ data: st, exit: 'ripasso', steps: [...list.map(p => sRecall(p, k => { if (k) st.knew++; studied(); })), (h, a) => {
+    h.innerHTML = `<p class="kind">Ripasso finito</p><h1>${plural(st.knew, 'frase ricordata', 'frasi ricordate')} su ${list.length}</h1><p>Quelle che sapevi torneranno tra qualche giorno, le altre già domani.</p>`;
     a.button('Fatto');
   }] });
 }
@@ -429,7 +452,7 @@ async function voices() {
 // ---------- navigazione ----------
 function go(to) { if (location.hash.slice(1) === to) route(); else location.hash = to; }
 function route() {
-  quiet(); const [v, id] = location.hash.slice(1).split('/');
+  quiet(); live = null; const [v, id] = location.hash.slice(1).split('/');
   if (v === 'test') return startTest();
   if (!D.lv) return views.benvenuto();
   if (v === 'lezione') return startLesson(LESSONS.find(l => l.id === id));
