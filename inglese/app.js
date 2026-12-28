@@ -49,9 +49,10 @@ function ask(title, text, yes) {
 // ---------- ascolto ----------
 const player = new Audio(); player.preservesPitch = true;
 let ended = null;
-const finish = () => { const f = ended; ended = null; f?.(); };
-player.onended = finish;
-player.onerror = () => { if (ended) { toast(navigator.onLine ? 'Audio non disponibile.' : 'Senza internet questa voce non c’è ancora. Puoi scaricarle tutte da «Tu».'); finish(); } };
+// play() risponde true se l'audio è arrivato in fondo, false se è stato interrotto: in quel caso non va fatto partire altro.
+const finish = whole => { const f = ended; ended = null; f?.(whole === true); };
+player.onended = () => finish(true);
+player.onerror = () => { if (ended) { toast(navigator.onLine ? 'Audio non disponibile.' : 'Senza internet questa voce non c’è ancora. Puoi scaricarle tutte da «Tu».'); finish(true); } };
 function playUrl(url, slow) {
   player.pause(); finish();
   return new Promise(r => {
@@ -66,7 +67,7 @@ const play = (text, { slow = false, voice = 'E' } = {}) => playUrl(clip(voice, t
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const canRec = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 let srOff = !SR, listening = null, recording = null;
-let lastSound = 0; // quando ha smesso di suonare la voce del modello
+let lastSound = 0, recorded = false; // ultimo momento in cui l'audio o la registrazione erano attivi
 player.addEventListener('ended', () => { lastSound = Date.now(); });
 function quiet() { if (!player.paused) lastSound = Date.now(); player.pause(); finish(); listening?.abort(); recording?.cancel(); }
 
@@ -88,11 +89,11 @@ function restart(n, stuck) {
   } catch { return false; }
   location.reload(); return true;
 }
-const tired = () => { try { return safari && listens > 0 && !!sessionStorage.getItem(STUCK); } catch { return false; } };
+const tired = () => { try { return safari && (listens > 0 || recorded) && !!sessionStorage.getItem(STUCK); } catch { return false; } };
 function listen(onReady, onText) {
   return new Promise((ok, no) => {
     let r, done = false, texts = null, sound = false, t, closed, began = 0, tries = 0;
-    const t0 = Date.now(), trace = [], note = x => trace.push(`${x}@${((Date.now() - t0) / 1000).toFixed(1)}`);
+    const t0 = Date.now(), trace = [`n${listens + 1}${recorded ? ' dopo-registrazione' : ''}`], note = x => trace.push(`${x}@${((Date.now() - t0) / 1000).toFixed(1)}`);
     const wait = (ms, f) => { clearTimeout(t); t = setTimeout(f, ms); };
     const end = (err, final) => {
       if (done) return; done = true; clearTimeout(t); if (listening === me) listening = null;
@@ -147,7 +148,7 @@ const micErr = {
 async function record() {
   let gone = false; recording = { cancel() { gone = true; recording = null; } };
   const mine = recording, s = await navigator.mediaDevices.getUserMedia({ audio: true });
-  const off = () => s.getTracks().forEach(t => t.stop());
+  const off = () => { s.getTracks().forEach(t => t.stop()); lastSound = Date.now(); recorded = true; };
   if (gone) { off(); return null; }
   return new Promise(ok => {
     const m = new MediaRecorder(s), parts = [], t = setTimeout(() => m.state !== 'inactive' && m.stop(), 12000);
@@ -198,14 +199,14 @@ function speakBox(host, text, { hidden = false, mid = false, onHeard = () => {} 
   rec.onclick = async () => {
     const label = $('span', rec);
     if (recording?.stop) { recording.stop(); return; }
-    quiet(); label.textContent = 'Sto registrando: tocca per finire';
+    quiet(); fb.textContent = ''; label.textContent = 'Sto registrando: tocca per finire';
     try {
       const b = await record();
       label.textContent = 'Registrati e riascoltati';
       if (b && host.isConnected) {
         const url = URL.createObjectURL(b);
         fb.textContent = 'Prima il modello, poi tu. Senti la differenza?';
-        await play(text); if (host.isConnected) await playUrl(url);
+        if (await play(text) && host.isConnected) await playUrl(url);
         URL.revokeObjectURL(url);
       }
     } catch { recording = null; label.textContent = 'Registrati e riascoltati'; fb.textContent = micErr['not-allowed']; }
@@ -336,7 +337,7 @@ function startSound(s) {
           count(w === said); on.disabled = false;
           $$('.pair button', h).forEach(k => { if (k.textContent === said) k.className = 'y'; else if (k === b) k.className = 'n'; });
           $('.fb', h).innerHTML = `<h3>${w === said ? 'Giusto!' : `Era «${said}».`}</h3><p class="soft">Tocca le due parole per sentire la differenza.</p>`;
-          if (w !== said) { await play(w); if (h.isConnected) play(said); }
+          if (w !== said && await play(w) && h.isConnected) play(said);
         } else play(w);
       };
     });
