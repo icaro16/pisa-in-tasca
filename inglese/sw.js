@@ -1,10 +1,11 @@
 // App per l'uso senza internet. VERSIONE la scrive strumenti/versione.mjs: file e versione cambiano sempre insieme.
-const V='inglese-5d6195',F=['./','prova.html','app.js','dati.js','confronto.js','manifest.webmanifest','icona-180.png','icona-192.png','icona-512.png','../figtree-latin-400-normal.woff2','../figtree-latin-600-normal.woff2','../figtree-latin-700-normal.woff2'];
+const V='inglese-6fc575',F=['./','prova.html','app.js','dati.js','confronto.js','orecchio.js','manifest.webmanifest','icona-180.png','icona-192.png','icona-512.png','../figtree-latin-400-normal.woff2','../figtree-latin-600-normal.woff2','../figtree-latin-700-normal.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('inglese-')&&x!==V&&x!=='inglese-voci').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('inglese-')&&x!==V&&!['inglese-voci','inglese-orecchio'].includes(x)).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
   const q=e.request;if(q.method!=='GET'||new URL(q.url).origin!==location.origin)return;
   if(q.url.endsWith('.m4a')){e.respondWith(audio(q));return}
+  if(q.url.includes('/inglese/orecchio/')){e.respondWith(caches.open('inglese-orecchio').then(c=>c.match(q.url)).then(r=>r||fetch(q)));return}
   e.respondWith(caches.open(V).then(c=>c.match(q.mode==='navigate'&&!q.url.includes('/prova.html')?'./':q)).then(r=>r||fetch(q)));
 });
 // Audio: si scarica una volta, poi si risponde a pezzi come chiede Safari.

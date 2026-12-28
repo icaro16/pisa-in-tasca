@@ -1,5 +1,6 @@
 import { LEVELS, LESSONS, SOUNDS, TEST, clip, allClips } from './dati.js';
 import { best, advice } from './confronto.js';
+import * as ear from './orecchio.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -66,6 +67,8 @@ const play = (text, { slow = false, voice = 'E' } = {}) => playUrl(clip(voice, t
 // ---------- microfono ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const canRec = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+let earOn = false; // l'app riconosce da sola quello che registra (orecchio.js)
+ear.installed().then(y => { earOn = y && canRec; if (earOn) { ear.warm(); $$('.ctl .mic').forEach(b => { b.hidden = false; }); } });
 let srOff = !SR, listening = null, recording = null;
 let lastSound = 0, recorded = false; // ultimo momento in cui l'audio o la registrazione erano attivi
 player.addEventListener('ended', () => { lastSound = Date.now(); });
@@ -75,21 +78,7 @@ function quiet() { if (!player.paused) lastSound = Date.now(); player.pause(); f
 // I telefoni reggono un solo ascolto alla volta: il nuovo parte quando il precedente si è chiuso davvero (closing).
 let closing = null, lastTrace = '';
 const safari = 'audioSession' in navigator;
-
-// Su iPhone il microfono può restare muto dopo il primo ascolto, ma su una pagina appena caricata funziona.
-// Allora si ricarica e si riprende dallo stesso punto. Da lì in poi, per questa sessione, lo si fa prima che si blocchi.
-let listens = 0, live = null, back = null;
-const BACK = 'inglese-ripresa', STUCK = 'inglese-riavvia';
-try { back = JSON.parse(sessionStorage.getItem(BACK)); sessionStorage.removeItem(BACK); } catch { /* niente da riprendere */ }
-if (back && (back.hash !== location.hash || Date.now() - back.at > 60000)) back = null;
-function restart(n, stuck) {
-  try {
-    if (stuck) sessionStorage.setItem(STUCK, '1');
-    sessionStorage.setItem(BACK, JSON.stringify({ hash: location.hash, at: Date.now(), n, data: live.data, stuck }));
-  } catch { return false; }
-  location.reload(); return true;
-}
-const tired = () => { try { return safari && (listens > 0 || recorded) && !!sessionStorage.getItem(STUCK); } catch { return false; } };
+let listens = 0;
 function listen(onReady, onText) {
   return new Promise((ok, no) => {
     let r, done = false, texts = null, sound = false, t, closed, began = 0, tries = 0;
@@ -115,7 +104,7 @@ function listen(onReady, onText) {
       const mine = closing = new Promise(f => { closed = () => { if (closing === mine) closing = null; f(); }; }), shut = closed;
       it.lang = 'en-GB'; if (!safari) it.maxAlternatives = 5; it.interimResults = true; it.continuous = false;
       it.onaudiostart = () => note('audio');
-      it.onstart = () => { note('start'); if (done) return; onReady(); wait(safari && listens > 1 ? 6000 : 10000, close); };
+      it.onstart = () => { note('start'); if (done) return; onReady(); wait(10000, close); };
       it.onspeechstart = () => { sound = true; note('voce'); };
       it.onresult = e => {
         if (done) return;
@@ -137,15 +126,17 @@ function listen(onReady, onText) {
   });
 }
 const micErr = {
-  'no-speech': 'Non ho sentito nulla. Aspetta «Ti ascolto», poi parla vicino al microfono. Se succede ancora, usa «Registrati e riascoltati»: se lì ti senti, il microfono va bene e il problema è il riconoscimento vocale.',
+  'no-speech': 'Non ho sentito nulla. Avvicinati al microfono e riprova.',
   'not-understood': 'Ti ho sentito, ma non ho capito le parole. Riprova, un po’ più lentamente.',
   'no-start': 'Il riconoscimento vocale non è partito. Su iPhone prova ad aprire l’app in Safari, con Siri o la dettatura attive.',
   'audio-capture': 'Non trovo il microfono.',
+  NotAllowedError: 'Il microfono non è autorizzato. Puoi permetterlo nelle impostazioni del browser.',
   'not-allowed': 'Il microfono non è autorizzato. Puoi permetterlo nelle impostazioni del browser, oppure ripetere a voce alta e andare avanti.',
   'service-not-allowed': 'Qui il riconoscimento vocale non è disponibile. Su iPhone prova ad aprire l’app in Safari, con Siri o la dettatura attive nelle Impostazioni. Intanto puoi registrarti e confrontarti con il modello.',
+  orecchio: 'Non sono riuscito a elaborare la registrazione. Riprova.',
   network: 'Il riconoscimento vocale ha bisogno di internet. Intanto puoi registrarti e confrontarti con il modello.',
 };
-async function record() {
+async function record(onStart = () => {}) {
   let gone = false; recording = { cancel() { gone = true; recording = null; } };
   const mine = recording, s = await navigator.mediaDevices.getUserMedia({ audio: true });
   const off = () => { s.getTracks().forEach(t => t.stop()); lastSound = Date.now(); recorded = true; };
@@ -156,8 +147,21 @@ async function record() {
     m.onstop = () => { clearTimeout(t); off(); if (recording === mine) recording = null; ok(gone ? null : new Blob(parts, { type: m.mimeType })); };
     mine.stop = () => m.state !== 'inactive' && m.stop();
     mine.cancel = () => { gone = true; mine.stop(); };
-    m.start();
+    m.start(); onStart();
   });
+}
+
+// Proposta di scaricare il riconoscitore dell'app.
+function offerEar(host, done) {
+  const box = document.createElement('div'); box.className = 'stack';
+  box.innerHTML = '<p>L’app può riconoscere la tua voce <b>da sola</b>, senza passare dal browser: si scarica una volta (circa 60 MB, meglio con il Wi-Fi) e poi funziona anche senza internet.</p><button class="go">Scarica il riconoscitore</button>';
+  const b = $('button', box);
+  b.onclick = async () => {
+    b.disabled = true;
+    try { await ear.download(p => { b.textContent = `Scarico… ${p}%`; }); b.textContent = 'Preparo…'; earOn = true; ear.warm(); done(); }
+    catch (e) { b.disabled = false; b.textContent = 'Riprova a scaricare'; toast(`Non sono riuscito a scaricarlo (${e.message || e}).`); }
+  };
+  host.append(box);
 }
 
 // Riquadro «ascolta e parla». hidden: la frase resta coperta finché non si parla.
@@ -167,30 +171,42 @@ function speakBox(host, text, { hidden = false, mid = false, onHeard = () => {} 
     <button class="mic" data-a="mic"></button><button class="wide" data-a="rec">${ic.rec}<span>Registrati e riascoltati</span></button></div>
     <div class="fb" aria-live="polite"></div>`;
   const say = $('.say', host), mic = $('.mic', host), rec = $('[data-a=rec]', host), fb = $('.fb', host);
-  const setMic = on => { mic.classList.toggle('on', on); mic.innerHTML = on ? `${wave}Ti ascolto…` : `${ic.mic}Tocca e parla`; };
-  const sync = () => { mic.hidden = srOff; rec.hidden = !canRec || hidden; rec.classList.toggle('mic', srOff); };
+  const setMic = (on, say = 'Ti ascolto…') => { mic.classList.toggle('on', on); mic.innerHTML = on ? `${wave}${say}` : `${ic.mic}Tocca e parla`; };
+  const sync = () => { mic.hidden = srOff && !earOn; rec.hidden = !canRec || hidden; rec.classList.toggle('mic', srOff && !earOn); };
   const show = () => { hidden = false; say.hidden = false; $$('[data-a=play],[data-a=slow]', host).forEach(b => { b.hidden = false; }); sync(); };
   setMic(false); sync();
   $('[data-a=play]', host).onclick = () => { quiet(); play(text); };
   $('[data-a=slow]', host).onclick = () => { quiet(); play(text, { slow: true }); };
+  const own = async () => {
+    const b = await record(() => setMic(true, 'Parla, poi tocca qui'));
+    if (!b) throw 'aborted';
+    mic.disabled = true; mic.textContent = 'Un attimo…';
+    try { const t = await ear.transcribe(b); if (!t) throw 'no-speech'; mine = b; return [t]; } catch (e) { if (typeof e === 'string') throw e; lastTrace = e.message; throw 'orecchio'; } finally { mic.disabled = false; }
+  };
+  let mine = null;
   mic.onclick = async () => {
     if (listening) { listening.stop(); return; }
-    quiet(); setMic(true); mic.textContent = 'Un attimo…'; fb.textContent = '';
+    if (recording) { recording.stop?.(); return; }
+    quiet(); setMic(true); mic.textContent = 'Un attimo…'; fb.textContent = ''; mine = null; lastTrace = '';
     try {
-      const r = best(text, await listen(() => setMic(true), t => { fb.innerHTML = `<p class="soft" lang="en">${esc(t)}…</p>`; }));
+      const r = best(text, earOn ? await own() : await listen(() => setMic(true), t => { fb.innerHTML = `<p class="soft" lang="en">${esc(t)}…</p>`; }));
+      if (!host.isConnected) return;
       show();
       say.innerHTML = r.words.map(w => `<span class="${w.ok ? 'y' : 'n'}">${esc(w.w)}</span>`).join(' ');
       const miss = r.words.filter(w => !w.ok).map(w => w.w.replace(/[.,?!]+$/, '')), tip = miss.map(w => [w, advice(w)]).find(x => x[1]);
       fb.innerHTML = r.score === 1 ? '<h3>Si è capito tutto. Ottimo!</h3>'
         : `<h3>${r.score >= .7 ? 'Quasi: riprova la parte in rosso.' : 'Riascolta e riprova, senza fretta.'}</h3><p class="soft">Ho sentito: <span lang="en">«${esc(r.heard)}»</span></p>`
         + (tip ? `<p>In <b lang="en">${esc(tip[0])}</b>: ${esc(tip[1][0])}.</p>` : '');
+      if (r.score < 1 && !/\s/.test(text.trim())) fb.insertAdjacentHTML('beforeend', '<p class="soft">Una parola da sola è difficile da riconoscere anche per il telefono: fidati soprattutto del confronto con il modello.</p>');
+      if (mine) { const b = document.createElement('button'); b.className = 'plain'; b.textContent = 'Riascolta la tua voce'; const blob = mine; b.onclick = async () => { quiet(); const u = URL.createObjectURL(blob); await playUrl(u); URL.revokeObjectURL(u); }; fb.append(b); }
       onHeard(r);
-    } catch (e) {
-      if (e === 'aborted') { if (!host.isConnected) return; }
-      else if (e === 'no-speech' && safari && listens > 1 && live && restart(live.n, true)) return;
+    } catch (x) {
+      const e = typeof x === 'string' ? x : x?.name || 'errore'; if (earOn) recording = null;
+      if (e === 'aborted' || !host.isConnected) { if (!host.isConnected) return; }
       else {
         if (['service-not-allowed', 'not-allowed', 'network', 'language-not-supported'].includes(e)) srOff = e !== 'network' || !navigator.onLine;
         fb.innerHTML = `<p>${esc(micErr[e] || 'Il riconoscimento vocale non ha risposto. Riprova.')}</p><p class="small soft">Codice: ${esc(e)} ${esc(lastTrace)}</p>`;
+        if (!earOn && canRec && 'caches' in window) offerEar(fb, () => { fb.innerHTML = '<p>Pronto. Ora tocca e parla.</p>'; sync(); });
       }
       sync();
     }
@@ -215,17 +231,13 @@ function speakBox(host, text, { hidden = false, mid = false, onHeard = () => {} 
 }
 
 // ---------- motore delle lezioni ----------
-function run({ lv = D.lv || 'A1', steps, exit, total, data }) {
+function run({ lv = D.lv || 'A1', steps, exit, total }) {
   document.body.dataset.lv = lv;
   $('#app').innerHTML = `<div class="run"><div class="top"><button aria-label="Esci">${ic.x}</button><div class="bar" role="progressbar" aria-label="Avanzamento" aria-valuemin="0" aria-valuemax="100"><i></i></div></div><div class="step"></div><div class="foot"></div></div>`;
   $('.top button').onclick = () => go(exit);
-  let n = data && back ? back.n - 1 : -1;
-  live = data ? { n, data } : null;
-  if (live && back?.stuck) toast('Ho riavviato il microfono: tocca e riprova.');
-  back = null;
+  let n = -1;
   const next = () => {
     if (++n >= steps.length) return go(exit);
-    if (live) { live.n = n; if (tired() && restart(n)) return; }
     quiet();
     const pc = Math.round(100 * n / (total || steps.length - 1 || 1)), bar = $('.bar'), host = document.createElement('div');
     bar.setAttribute('aria-valuenow', pc); bar.firstChild.style.width = pc + '%';
@@ -277,16 +289,15 @@ const sRecall = (p, onRate) => (h, a) => {
   const box = speakBox($('.stack', h), p.en, { hidden: true, mid: true, onHeard: r => { if (!open) vote(r.score >= .8); } });
   a.button('Mostra la risposta', () => { quiet(); box.show(); play(p.en); vote(); });
 };
-const sTalk = (d, st) => (h, a) => {
+const sTalk = d => (h, a) => {
   h.innerHTML = `<h2 class="kind">Conversazione</h2><p>${esc(d.s)}</p><ol class="talk"></ol><div class="now"></div>`;
-  const list = $('.talk', h), now = $('.now', h); let i = st.turn || 0;
+  const list = $('.talk', h), now = $('.now', h); let i = 0;
   const bubble = ([w, en, it]) => {
     const li = document.createElement('li'); if (w === 'B') li.className = 'me';
     li.innerHTML = `<p lang="en">${esc(en)}</p><p class="small soft">${esc(it)}</p>${w === 'A' ? `<button class="plain">${ic.play}Riascolta</button>` : ''}`; list.append(li);
     const b = $('button', li); if (b) b.onclick = () => { if (!now.hidden) { quiet(); play(en, { voice: 'G' }); } };
   };
   const turn = async () => {
-    st.turn = i; if (tired() && restart(live.n)) return;
     a.clear(); now.replaceChildren(); now.hidden = true;
     const line = d.l[i];
     if (!line) { a.button('Fine della conversazione'); return; }
@@ -302,17 +313,16 @@ const sTalk = (d, st) => (h, a) => {
     a.button('Avanti', () => { quiet(); bubble(line); i++; turn(); }, '');
     now.scrollIntoView({ block: 'end' });
   };
-  now.hidden = true; d.l.slice(0, i).forEach(bubble); a.button(i ? 'Continua la conversazione' : 'Inizia', turn);
-  list.lastChild?.scrollIntoView({ block: 'center' });
+  now.hidden = true; a.button('Inizia', turn);
 };
 
 function startLesson(l) {
   if (!l) return go('percorso');
   caches?.open('inglese-voci').then(c => [...l.p.map(p => clip('E', p[0])), ...l.d.l.map(([w, t]) => clip(w === 'A' ? 'G' : 'E', t))].forEach(async u => { if (!await c.match(u)) c.add(u).catch(() => {}); })).catch(() => {});
-  const st = back?.data || { right: 0, recall: mix(l.p).slice(0, 3).map(p => p[0]) };
+  const st = { right: 0, recall: mix(l.p).slice(0, 3).map(p => p[0]) };
   const count = r => { if (r) st.right++; };
   const recall = st.recall.map(en => sRecall(PHRASES.get(en)));
-  run({ data: st, lv: l.lv, exit: 'percorso', steps: [sNote(l), ...l.p.map(sPhrase), ...l.x.map(x => sQuiz(x, count)), ...recall, sTalk(l.d, st), (h, a) => {
+  run({ lv: l.lv, exit: 'percorso', steps: [sNote(l), ...l.p.map(sPhrase), ...l.x.map(x => sQuiz(x, count)), ...recall, sTalk(l.d), (h, a) => {
     l.p.forEach(p => { if (!D.srs[p[0]]) schedule(p[0], 0); });
     D.done[l.id] = today(); studied();
     const nx = LESSONS[LESSONS.indexOf(l) + 1];
@@ -324,7 +334,7 @@ function startLesson(l) {
 
 function startSound(s) {
   if (!s) return go('suoni');
-  const st = back?.data || { right: 0 }, count = r => { if (r) st.right++; };
+  const st = { right: 0 }, count = r => { if (r) st.right++; };
   const drill = s.pairs ? mix([...s.pairs, ...s.pairs]).slice(0, 6).map(pair => (h, a) => {
     const said = pair[Math.random() * 2 | 0];
     h.innerHTML = `<h2>Quale parola senti?</h2><div class="ctl"><button class="wide">${ic.play}Riascolta</button></div><div class="pair">${pair.map(w => `<button lang="en">${w}</button>`).join('')}</div><div class="fb" aria-live="polite"></div>`;
@@ -346,7 +356,7 @@ function startSound(s) {
     h.innerHTML = `<h2 class="kind">Ora dillo tu</h2><div class="stack"></div><p>${esc(it)}</p>`;
     speakBox($('.stack', h), en); a.button('Avanti', a.next, ''); play(en);
   };
-  run({ data: st, exit: 'suoni', steps: [(h, a) => {
+  run({ exit: 'suoni', steps: [(h, a) => {
     h.innerHTML = `<p class="kind">Suono ${esc(s.ipa)}</p><h1 lang="en">${esc(s.t)}</h1><p>${esc(s.how)}</p><p class="tip"><b>Errore tipico.</b> ${esc(s.err)}</p>
       <h3>Tocca e ascolta</h3><div class="words">${s.w.map(([en, it]) => `<button data-w="${esc(en)}"><b lang="en">${esc(en)}</b><span>${esc(it)}</span></button>`).join('')}</div>`;
     $$('[data-w]', h).forEach(b => { b.onclick = () => play(b.dataset.w); }); a.button('Allena l’orecchio');
@@ -358,9 +368,9 @@ function startSound(s) {
 }
 
 function startReview() {
-  const st = back?.data || { knew: 0, keys: due().slice(0, 15) }, list = st.keys.map(k => PHRASES.get(k));
+  const st = { knew: 0, keys: due().slice(0, 15) }, list = st.keys.map(k => PHRASES.get(k));
   if (!list.length) return go('ripasso');
-  run({ data: st, exit: 'ripasso', steps: [...list.map(p => sRecall(p, k => { if (k) st.knew++; studied(); })), (h, a) => {
+  run({ exit: 'ripasso', steps: [...list.map(p => sRecall(p, k => { if (k) st.knew++; studied(); })), (h, a) => {
     h.innerHTML = `<p class="kind">Ripasso finito</p><h1>${plural(st.knew, 'frase ricordata', 'frasi ricordate')} su ${list.length}</h1><p>Quelle che sapevi torneranno tra qualche giorno, le altre già domani.</p>`;
     a.button('Fatto');
   }] });
@@ -426,14 +436,23 @@ const views = {
     page('tu', `<h1>Tu</h1><section style="margin-top:20px"><ul class="rows"><li>Giorni di fila<b>${streak()}</b></li><li>Giorni di studio<b>${D.days.length}</b></li><li>Lezioni completate<b>${Object.keys(D.done).length} su ${LESSONS.length}</b></li><li>Frasi nel ripasso<b>${Object.keys(D.srs).length}</b></li></ul></section>
       <section><h2>Livello</h2>${levelButtons(D.lv)}<button data-go="test">Rifai il test</button></section>
       <section class="stack"><h2>Senza internet</h2><p class="soft" id="vst">Le voci si salvano quando le ascolti.</p><button id="vdl" style="justify-self:start">Scarica tutte le voci</button></section>
-      <section class="stack"><h2>Microfono e dati</h2><p class="soft">I progressi restano solo su questo telefono. Quando tocchi «Tocca e parla», il riconoscimento è fatto dal browser, che di solito invia l'audio ai server di chi lo produce (Google o Apple). Le registrazioni di «Registrati e riascoltati» non lasciano il telefono e non vengono conservate.</p>
+      <section class="stack" id="ear"><h2>Riconoscimento della voce</h2></section>
+      <section class="stack"><h2>Microfono e dati</h2><p class="soft">I progressi restano solo su questo telefono. Se hai scaricato il riconoscitore dell'app, la tua voce non lascia mai il telefono. Altrimenti «Tocca e parla» usa il browser, che di solito invia l'audio ai server di chi lo produce (Google o Apple). Le registrazioni di «Registrati e riascoltati» non lasciano il telefono e non vengono conservate.</p>
       <p class="soft">Il riconoscimento dice se la frase si capisce, non dà un voto all'accento.</p><p>Il microfono non ti sente? <a href="prova.html">Fai la prova del microfono</a></p><button id="wipe" class="danger" style="justify-self:start">Cancella i progressi</button></section>
-      <section><p class="soft small">Voci sintetiche: modello Kokoro 82M (licenza Apache 2.0). Carattere Figtree, licenza SIL Open Font License 1.1. Versione <span id="ver">non salvata</span>.</p></section>`);
-    setLevel(); voices();
+      <section><p class="soft small">Voci sintetiche: modello Kokoro 82M (licenza Apache 2.0). Riconoscimento: Moonshine tiny e ONNX Runtime (licenza MIT). Carattere Figtree, licenza SIL Open Font License 1.1. Versione <span id="ver">non salvata</span>.</p></section>`);
+    setLevel(); voices(); if (canRec && 'caches' in window) earBox();
     globalThis.caches?.keys().then(k => { const v = k.filter(x => /^inglese-[0-9a-f]{6}$/.test(x)).pop(); if (v && $('#ver')) $('#ver').textContent = v.slice(8); });
     $('#wipe').onclick = async () => { if (await ask('Cancellare i progressi?', 'Lezioni, ripasso e livello ripartono da zero. Non si può annullare.', 'Cancella')) { D = blank(); save(); go(''); } };
   },
 };
+
+async function earBox() {
+  const box = $('#ear'), on = await ear.installed(); if (!box?.isConnected) return;
+  box.replaceChildren($('h2', box));
+  if (!on) { offerEar(box, earBox); return; }
+  box.insertAdjacentHTML('beforeend', '<p class="soft">L’app riconosce la voce da sola, anche senza internet: tocchi, parli, tocchi di nuovo.</p><button class="danger" style="justify-self:start">Togli il riconoscitore (60 MB)</button>');
+  $('button', box).onclick = async () => { await ear.remove(); earOn = false; earBox(); };
+}
 
 let loading = false;
 async function voices() {
@@ -453,7 +472,7 @@ async function voices() {
 // ---------- navigazione ----------
 function go(to) { if (location.hash.slice(1) === to) route(); else location.hash = to; }
 function route() {
-  quiet(); live = null; const [v, id] = location.hash.slice(1).split('/');
+  quiet(); const [v, id] = location.hash.slice(1).split('/');
   if (v === 'test') return startTest();
   if (!D.lv) return views.benvenuto();
   if (v === 'lezione') return startLesson(LESSONS.find(l => l.id === id));
