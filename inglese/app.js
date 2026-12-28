@@ -69,29 +69,49 @@ let srOff = !SR, listening = null, recording = null;
 function quiet() { player.pause(); finish(); listening?.abort(); recording?.cancel(); }
 
 // Safari può non mandare mai un risultato definitivo: si tiene l'ultimo testo parziale e, dopo una pausa, si chiude noi.
+// I telefoni reggono un solo ascolto alla volta: il nuovo parte quando il precedente si è chiuso davvero (closing).
+let closing = null;
 function listen(onReady, onText) {
   return new Promise((ok, no) => {
-    const r = new SR(); let done = false, texts = null, sound = false, t;
-    r.lang = 'en-GB'; r.maxAlternatives = 5; r.interimResults = true; r.continuous = false;
-    const end = err => {
+    let r, done = false, texts = null, sound = false, t, closed, began = 0, tries = 0;
+    const wait = (ms, f) => { clearTimeout(t); t = setTimeout(f, ms); };
+    const end = (err, final) => {
       if (done) return; done = true; clearTimeout(t); if (listening === me) listening = null;
-      try { r.abort(); } catch { /* già chiuso */ }
+      // Dopo un risultato definitivo basta stop: abort può lasciare Safari bloccato.
+      if (r && closing) { try { final ? r.stop() : r.abort(); } catch { /* già chiuso */ } setTimeout(closed, 2000); }
       if (texts && err !== 'aborted') ok(texts); else no(err === 'no-speech' && sound ? 'not-understood' : err);
     };
-    const wait = (ms, f) => { clearTimeout(t); t = setTimeout(f, ms); };
-    const close = () => { try { r.stop(); } catch { /* già chiuso */ } wait(2000, () => end('no-speech')); };
+    const close = () => { try { r?.stop(); } catch { /* già chiuso */ } wait(2000, () => end('no-speech')); };
     const me = { stop: close, abort: () => end('aborted') };
-    r.onstart = () => { onReady(); wait(10000, close); };
-    r.onspeechstart = () => { sound = true; };
-    r.onresult = e => {
-      const all = [...e.results], heard = all.length === 1 ? [...all[0]].map(a => a.transcript) : [all.map(x => x[0].transcript).join(' ')];
-      if (!heard.some(x => x.trim())) return;
-      texts = heard; onText(heard[0]);
-      if (all.every(x => x.isFinal)) end(); else wait(1800, close);
+    // Se si interrompe appena partito, senza aver sentito niente, si riprova da soli una volta.
+    const broke = err => {
+      if (done) return;
+      if (!texts && !sound && tries < 2 && Date.now() - began < 2000) wait(300, open); else end(err);
     };
-    r.onerror = e => end(e.error === 'aborted' ? 'no-speech' : e.error); r.onend = () => end('no-speech');
-    listening = me; wait(30000, () => end('no-start')); // tempo per rispondere alla richiesta di permesso
-    try { r.start(); } catch { end('service-not-allowed'); }
+    const open = () => {
+      if (done) return;
+      if (closing) { closing.then(open); return; }
+      const it = r = new SR(); tries++; began = Date.now();
+      const mine = closing = new Promise(f => { closed = () => { if (closing === mine) closing = null; f(); }; }), shut = closed;
+      it.lang = 'en-GB'; it.maxAlternatives = 5; it.interimResults = true; it.continuous = false;
+      it.onstart = () => { if (done) return; onReady(); wait(10000, close); };
+      it.onspeechstart = () => { sound = true; };
+      it.onresult = e => {
+        if (done) return;
+        const all = [...e.results], heard = all.length === 1 ? [...all[0]].map(a => a.transcript) : [all.map(x => x[0].transcript).join(' ')];
+        if (!heard.some(x => x.trim())) return;
+        texts = heard; onText(heard[0]);
+        if (all.every(x => x.isFinal)) end(null, true); else wait(1800, close);
+      };
+      let failed = false;
+      it.onerror = e => { if (e.error === 'aborted' || e.error === 'no-speech') failed = true; else end(e.error); };
+      it.onend = () => { shut(); if (r === it) broke(failed || !texts ? 'no-speech' : null); };
+      wait(30000, () => end('no-start')); // tempo per rispondere alla richiesta di permesso
+      try { it.start(); } catch { shut(); end('service-not-allowed'); }
+    };
+    listening = me;
+    player.removeAttribute('src'); player.load(); // libera l'audio, che su iPhone può togliere il microfono all'ascolto
+    open();
   });
 }
 const micErr = {
