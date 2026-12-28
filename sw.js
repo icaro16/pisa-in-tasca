@@ -1,5 +1,5 @@
 // Conserva il sito per l'uso senza internet; con la rete prende sempre la versione nuova.
-const V='tasca-797024f6',F=['./','manifest.webmanifest','icona-180.png','icona-192.png','icona-512.png','figtree-latin-400-normal.woff2','figtree-latin-600-normal.woff2','figtree-latin-700-normal.woff2','marcellus-latin-400-normal.woff2'];
+const V='tasca-616bcd3c',F=['./','manifest.webmanifest','icona-180.png','icona-192.png','icona-512.png','figtree-latin-400-normal.woff2','figtree-latin-600-normal.woff2','figtree-latin-700-normal.woff2','marcellus-latin-400-normal.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('tasca-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
@@ -10,6 +10,7 @@ self.addEventListener('fetch',e=>{
     const slow=new Promise(z=>setTimeout(z,4000)).then(()=>caches.match('./')).then(r=>r||net);
     e.respondWith(Promise.race([net,slow]).catch(()=>caches.match('./')));return}
   if(q.url.endsWith('.m4a')){e.respondWith(audio(q));return}
+  if(q.url.includes('/foto/')){e.respondWith(caches.open('foto').then(async c=>{let r=await c.match(q.url);if(!r){r=await fetch(q);if(r.ok)e.waitUntil(c.put(q.url,r.clone()).catch(()=>{}))}return r}));return}
   e.respondWith(caches.match(q).then(r=>r||fetch(q)));
 });
 // Audio: un solo scaricamento per racconto, poi risposte parziali come le chiede Safari.
