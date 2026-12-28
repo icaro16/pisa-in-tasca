@@ -1,5 +1,5 @@
 // App per l'uso senza internet. VERSIONE la scrive strumenti/versione.mjs: file e versione cambiano sempre insieme.
-const V='inglese-6fc575',F=['./','prova.html','app.js','dati.js','confronto.js','orecchio.js','manifest.webmanifest','icona-180.png','icona-192.png','icona-512.png','../figtree-latin-400-normal.woff2','../figtree-latin-600-normal.woff2','../figtree-latin-700-normal.woff2'];
+const V='inglese-70903b',F=['./','prova.html','app.js','dati.js','confronto.js','orecchio.js','manifest.webmanifest','icona-180.png','icona-192.png','icona-512.png','../figtree-latin-400-normal.woff2','../figtree-latin-600-normal.woff2','../figtree-latin-700-normal.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('inglese-')&&x!==V&&!['inglese-voci','inglese-orecchio'].includes(x)).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
