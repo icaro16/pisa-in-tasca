@@ -66,20 +66,24 @@ const play = (text, { slow = false, voice = 'E' } = {}) => playUrl(clip(voice, t
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const canRec = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 let srOff = !SR, listening = null, recording = null;
-function quiet() { player.pause(); finish(); listening?.abort(); recording?.cancel(); }
+let lastSound = 0; // quando ha smesso di suonare la voce del modello
+player.addEventListener('ended', () => { lastSound = Date.now(); });
+function quiet() { if (!player.paused) lastSound = Date.now(); player.pause(); finish(); listening?.abort(); recording?.cancel(); }
 
 // Safari può non mandare mai un risultato definitivo: si tiene l'ultimo testo parziale e, dopo una pausa, si chiude noi.
 // I telefoni reggono un solo ascolto alla volta: il nuovo parte quando il precedente si è chiuso davvero (closing).
-let closing = null;
+let closing = null, lastTrace = '';
+const safari = 'audioSession' in navigator;
 function listen(onReady, onText) {
   return new Promise((ok, no) => {
     let r, done = false, texts = null, sound = false, t, closed, began = 0, tries = 0;
+    const t0 = Date.now(), trace = [], note = x => trace.push(`${x}@${((Date.now() - t0) / 1000).toFixed(1)}`);
     const wait = (ms, f) => { clearTimeout(t); t = setTimeout(f, ms); };
     const end = (err, final) => {
       if (done) return; done = true; clearTimeout(t); if (listening === me) listening = null;
       // Dopo un risultato definitivo basta stop: abort può lasciare Safari bloccato.
       if (r && closing) { try { final ? r.stop() : r.abort(); } catch { /* già chiuso */ } setTimeout(closed, 2000); }
-      if (texts && err !== 'aborted') ok(texts); else no(err === 'no-speech' && sound ? 'not-understood' : err);
+      if (texts && err !== 'aborted') ok(texts); else { lastTrace = trace.join(' '); no(err === 'no-speech' && sound ? 'not-understood' : err); }
     };
     const close = () => { try { r?.stop(); } catch { /* già chiuso */ } wait(2000, () => end('no-speech')); };
     const me = { stop: close, abort: () => end('aborted') };
@@ -93,9 +97,10 @@ function listen(onReady, onText) {
       if (closing) { closing.then(open); return; }
       const it = r = new SR(); tries++; began = Date.now();
       const mine = closing = new Promise(f => { closed = () => { if (closing === mine) closing = null; f(); }; }), shut = closed;
-      it.lang = 'en-GB'; it.maxAlternatives = 5; it.interimResults = true; it.continuous = false;
-      it.onstart = () => { if (done) return; onReady(); wait(10000, close); };
-      it.onspeechstart = () => { sound = true; };
+      it.lang = 'en-GB'; if (!safari) it.maxAlternatives = 5; it.interimResults = true; it.continuous = false;
+      it.onaudiostart = () => note('audio');
+      it.onstart = () => { note('start'); if (done) return; onReady(); wait(10000, close); };
+      it.onspeechstart = () => { sound = true; note('voce'); };
       it.onresult = e => {
         if (done) return;
         const all = [...e.results], heard = all.length === 1 ? [...all[0]].map(a => a.transcript) : [all.map(x => x[0].transcript).join(' ')];
@@ -104,16 +109,15 @@ function listen(onReady, onText) {
         if (all.every(x => x.isFinal)) end(null, true); else wait(1800, close);
       };
       let failed = false;
-      it.onerror = e => { if (e.error === 'aborted' || e.error === 'no-speech') failed = true; else end(e.error); };
-      it.onend = () => { shut(); if (r === it) broke(failed || !texts ? 'no-speech' : null); };
+      it.onerror = e => { note('err:' + e.error); if (e.error === 'aborted' || e.error === 'no-speech') failed = true; else end(e.error); };
+      it.onend = () => { note('fine'); shut(); if (r === it) broke(failed || !texts ? 'no-speech' : null); };
       wait(30000, () => end('no-start')); // tempo per rispondere alla richiesta di permesso
       try { it.start(); } catch { shut(); end('service-not-allowed'); }
     };
     listening = me;
-    // Su iPhone, dopo un ascolto, riprodurre audio riporta il telefono in sola riproduzione: si chiede di tenere anche il microfono.
-    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch { /* non previsto qui */ }
-    player.removeAttribute('src'); player.load(); // libera l'audio, che su iPhone può togliere il microfono all'ascolto
-    open();
+    // Se la voce del modello è stata appena fermata, l'iPhone sta ancora chiudendo l'audio e spegnerebbe anche il microfono.
+    const pause = 700 - (Date.now() - lastSound);
+    if (pause > 0) { note('pausa'); wait(pause, open); } else open();
   });
 }
 const micErr = {
@@ -169,7 +173,7 @@ function speakBox(host, text, { hidden = false, mid = false, onHeard = () => {} 
       if (e === 'aborted') { if (!host.isConnected) return; }
       else {
         if (['service-not-allowed', 'not-allowed', 'network', 'language-not-supported'].includes(e)) srOff = e !== 'network' || !navigator.onLine;
-        fb.innerHTML = `<p>${esc(micErr[e] || 'Il riconoscimento vocale non ha risposto. Riprova.')}</p><p class="small soft">Codice: ${esc(e)}</p>`;
+        fb.innerHTML = `<p>${esc(micErr[e] || 'Il riconoscimento vocale non ha risposto. Riprova.')}</p><p class="small soft">Codice: ${esc(e)} ${esc(lastTrace)}</p>`;
       }
       sync();
     }
