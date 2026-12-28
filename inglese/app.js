@@ -68,23 +68,39 @@ const canRec = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 let srOff = !SR, listening = null, recording = null;
 function quiet() { player.pause(); finish(); listening?.abort(); recording?.cancel(); }
 
-function listen() {
+// Safari può non mandare mai un risultato definitivo: si tiene l'ultimo testo parziale e, dopo una pausa, si chiude noi.
+function listen(onReady, onText) {
   return new Promise((ok, no) => {
-    const r = new SR(); let done = false;
-    r.lang = 'en-GB'; r.maxAlternatives = 5; r.interimResults = false; r.continuous = false;
-    const end = (f, v) => { if (done) return; done = true; clearTimeout(t); if (listening === r) listening = null; f(v); };
-    const t = setTimeout(() => { end(no, 'no-speech'); try { r.abort(); } catch { /* già chiuso */ } }, 12000);
-    r.onresult = e => end(ok, [...e.results[0]].map(a => a.transcript));
-    r.onerror = e => end(no, e.error); r.onend = () => end(no, 'no-speech');
-    listening = r;
-    try { r.start(); } catch { end(no, 'service-not-allowed'); }
+    const r = new SR(); let done = false, texts = null, sound = false, t;
+    r.lang = 'en-GB'; r.maxAlternatives = 5; r.interimResults = true; r.continuous = false;
+    const end = err => {
+      if (done) return; done = true; clearTimeout(t); if (listening === me) listening = null;
+      try { r.abort(); } catch { /* già chiuso */ }
+      if (texts && err !== 'aborted') ok(texts); else no(err === 'no-speech' && sound ? 'not-understood' : err);
+    };
+    const wait = (ms, f) => { clearTimeout(t); t = setTimeout(f, ms); };
+    const close = () => { try { r.stop(); } catch { /* già chiuso */ } wait(2000, () => end('no-speech')); };
+    const me = { stop: close, abort: () => end('aborted') };
+    r.onstart = () => { onReady(); wait(10000, close); };
+    r.onspeechstart = () => { sound = true; };
+    r.onresult = e => {
+      const all = [...e.results], heard = all.length === 1 ? [...all[0]].map(a => a.transcript) : [all.map(x => x[0].transcript).join(' ')];
+      if (!heard.some(x => x.trim())) return;
+      texts = heard; onText(heard[0]);
+      if (all.every(x => x.isFinal)) end(); else wait(1800, close);
+    };
+    r.onerror = e => end(e.error === 'aborted' ? 'no-speech' : e.error); r.onend = () => end('no-speech');
+    listening = me; wait(30000, () => end('no-start')); // tempo per rispondere alla richiesta di permesso
+    try { r.start(); } catch { end('service-not-allowed'); }
   });
 }
 const micErr = {
-  'no-speech': 'Non ho sentito nulla. Avvicinati al microfono e riprova.',
+  'no-speech': 'Non ho sentito nulla. Aspetta «Ti ascolto», poi parla vicino al microfono. Se succede ancora, usa «Registrati e riascoltati»: se lì ti senti, il microfono va bene e il problema è il riconoscimento vocale.',
+  'not-understood': 'Ti ho sentito, ma non ho capito le parole. Riprova, un po’ più lentamente.',
+  'no-start': 'Il riconoscimento vocale non è partito. Su iPhone prova ad aprire l’app in Safari, con Siri o la dettatura attive.',
   'audio-capture': 'Non trovo il microfono.',
   'not-allowed': 'Il microfono non è autorizzato. Puoi permetterlo nelle impostazioni del browser, oppure ripetere a voce alta e andare avanti.',
-  'service-not-allowed': 'Qui il riconoscimento vocale non è disponibile. Su iPhone prova ad aprire l’app in Safari. Intanto puoi registrarti e confrontarti con il modello.',
+  'service-not-allowed': 'Qui il riconoscimento vocale non è disponibile. Su iPhone prova ad aprire l’app in Safari, con Siri o la dettatura attive nelle Impostazioni. Intanto puoi registrarti e confrontarti con il modello.',
   network: 'Il riconoscimento vocale ha bisogno di internet. Intanto puoi registrarti e confrontarti con il modello.',
 };
 async function record() {
@@ -117,9 +133,9 @@ function speakBox(host, text, { hidden = false, mid = false, onHeard = () => {} 
   $('[data-a=slow]', host).onclick = () => { quiet(); play(text, { slow: true }); };
   mic.onclick = async () => {
     if (listening) { listening.stop(); return; }
-    quiet(); setMic(true); fb.textContent = '';
+    quiet(); setMic(true); mic.textContent = 'Un attimo…'; fb.textContent = '';
     try {
-      const r = best(text, await listen());
+      const r = best(text, await listen(() => setMic(true), t => { fb.innerHTML = `<p class="soft" lang="en">${esc(t)}…</p>`; }));
       show();
       say.innerHTML = r.words.map(w => `<span class="${w.ok ? 'y' : 'n'}">${esc(w.w)}</span>`).join(' ');
       const miss = r.words.filter(w => !w.ok).map(w => w.w.replace(/[.,?!]+$/, '')), tip = miss.map(w => [w, advice(w)]).find(x => x[1]);
@@ -131,7 +147,7 @@ function speakBox(host, text, { hidden = false, mid = false, onHeard = () => {} 
       if (e === 'aborted') { if (!host.isConnected) return; }
       else {
         if (['service-not-allowed', 'not-allowed', 'network', 'language-not-supported'].includes(e)) srOff = e !== 'network' || !navigator.onLine;
-        fb.textContent = micErr[e] || 'Il riconoscimento vocale non ha risposto. Riprova.';
+        fb.innerHTML = `<p>${esc(micErr[e] || 'Il riconoscimento vocale non ha risposto. Riprova.')}</p><p class="small soft">Codice: ${esc(e)}</p>`;
       }
       sync();
     }
